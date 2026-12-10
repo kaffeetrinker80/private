@@ -14,7 +14,7 @@
   --line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.17);
   --accent:#6b7ce6;--accent2:#8b9bf0;
   --grad:linear-gradient(135deg,#5d6ee0,#7b6bea);
-  --ok:#34d399;--danger:#fb7185;
+  --ok:#34d399;--danger:#fb7185;--warn:#fbbf24;
   --r:18px;
   --safe-b:env(safe-area-inset-bottom,0px);
 }
@@ -27,7 +27,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:
     radial-gradient(760px 480px at 18% -10%,rgba(93,110,224,.22),transparent 64%),
     radial-gradient(620px 460px at 88% 6%,rgba(93,110,224,.11),transparent 62%)}
-button,input{font:inherit;touch-action:manipulation}
+button,input,select,textarea{font:inherit;touch-action:manipulation}
 button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 svg{display:block}
 .hidden{display:none!important}
@@ -36,9 +36,10 @@ svg{display:block}
 /* ---------- Icon-Buttons ---------- */
 .ib{position:relative;display:inline-grid;place-items:center;width:42px;height:42px;flex:0 0 auto;
   border:1px solid var(--line2);border-radius:13px;background:rgba(255,255,255,.06);color:var(--text);
-  transition:background .16s,border-color .16s,color .16s,transform .1s,box-shadow .16s}
+  transition:background .16s,border-color .16s,color .16s,transform .1s,box-shadow .16s,opacity .16s}
 .ib:hover{background:rgba(255,255,255,.13)}
 .ib:active{transform:scale(.92)}
+.ib:disabled{opacity:.3;cursor:default;transform:none;background:rgba(255,255,255,.06)}
 .ib:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
 .ib.primary{background:var(--grad);border-color:transparent;color:#fff;box-shadow:0 4px 12px rgba(93,110,224,.3)}
 .ib.active{background:var(--grad);border-color:transparent;color:#fff;box-shadow:0 4px 12px rgba(93,110,224,.3)}
@@ -51,6 +52,9 @@ svg{display:block}
 .ib .lbl{font-size:.85rem;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
 .ib svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .ib.sm svg{width:17px;height:17px}
+/* Punkt für ungespeicherte Änderungen */
+.ib.dirty::after{content:"";position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;
+  background:var(--warn);box-shadow:0 0 0 2px var(--bg)}
 
 /* ---------- Lockscreen ---------- */
 .lock{min-height:100dvh;display:grid;place-items:center;padding:20px}
@@ -70,6 +74,7 @@ svg{display:block}
 .pinrow input::placeholder{letter-spacing:.12em;color:var(--faint)}
 .pinrow .ib{width:52px;height:52px;border-radius:14px}
 #error{min-height:18px;margin-top:14px;color:#ffc2c9;font-size:.85rem}
+.lockver{margin-top:18px;color:var(--faint);font-size:.74rem}
 
 /* ---------- Kopfzeile ---------- */
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}
@@ -77,7 +82,9 @@ svg{display:block}
 .logo{width:42px;height:42px;flex:0 0 auto;border-radius:13px;background:var(--grad);display:grid;place-items:center;
   color:#fff;box-shadow:0 4px 14px rgba(93,110,224,.28)}
 .logo svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.topbar h1{margin:0;font-size:1.4rem;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+.topbar h1{margin:0;font-size:1.4rem;font-weight:700;letter-spacing:-.02em;line-height:1.15;white-space:nowrap}
+.ver{display:inline-block;font-size:.66rem;font-weight:600;color:var(--muted);border:1px solid var(--line2);
+  border-radius:999px;padding:2px 7px;margin-left:8px;vertical-align:middle;letter-spacing:0}
 .sub{margin:2px 0 0;color:var(--muted);font-size:.85rem}
 .actions{display:flex;gap:8px;align-items:center;flex:0 0 auto}
 .actions .sep{width:1px;height:26px;background:var(--line2)}
@@ -88,11 +95,11 @@ svg{display:block}
   overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.28);transition:transform .16s,box-shadow .16s,border-color .16s}
 .card::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--cg,var(--grad));opacity:.7;z-index:2}
 @media (hover:hover) and (pointer:fine){
-  .card:hover{transform:translateY(-3px);box-shadow:0 18px 40px rgba(0,0,0,.36);border-color:var(--line2)}
+  .card:not(.editmode):hover{transform:translateY(-3px);box-shadow:0 18px 40px rgba(0,0,0,.36);border-color:var(--line2)}
 }
-.card.editmode{border-color:rgba(93,110,224,.45)}
+.card.editmode{border-color:rgba(93,110,224,.45);overflow:visible}
 .cardhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 14px 12px;
-  background:var(--card2);border-bottom:1px solid var(--line)}
+  background:var(--card2);border-bottom:1px solid var(--line);border-radius:var(--r) var(--r) 0 0}
 .titlewrap{min-width:0;flex:1;display:flex;align-items:center;gap:9px}
 .dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto;background:var(--cg,var(--grad));opacity:.85}
 .cardtitle{margin:0;font-size:.98rem;font-weight:700;line-height:1.3;letter-spacing:-.01em}
@@ -102,26 +109,35 @@ svg{display:block}
 .cardbuttons{display:flex;gap:7px;flex:0 0 auto}
 .card.editmode .cardhead{flex-wrap:wrap;row-gap:10px}
 .card.editmode .titlewrap{flex:1 1 100%;order:-1}
-.card.editmode .cardbuttons{flex:1 1 100%;justify-content:flex-end}
+.card.editmode .cardbuttons{flex:1 1 100%;justify-content:flex-end;flex-wrap:wrap}
 
 .sig{padding:20px;background:#fff;color:#222;font-family:Arial,sans-serif;font-size:14px;line-height:1.5;
   min-height:96px;overflow-wrap:anywhere}
 .sig a{color:#2f5fc7;text-decoration:underline}
 .sig.editing{box-shadow:inset 0 0 0 2px rgba(93,110,224,.5);min-height:150px}
 .sig.editing:focus{outline:0;box-shadow:inset 0 0 0 2px var(--accent)}
+.contactprev{background:#fff;padding:0 20px 18px;margin-top:-1px}
+.card:last-child .contactprev,.card .contactprev:last-child{border-radius:0 0 var(--r) var(--r)}
+.src{display:block;width:100%;min-height:200px;border:0;margin:0;padding:14px 16px;background:#0f1118;color:#d6dcf0;
+  font:13px/1.55 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;resize:vertical;tab-size:2}
+.src:focus{outline:0;box-shadow:inset 0 0 0 2px var(--accent)}
 
-.toolbar{display:none;gap:6px;align-items:center;padding:9px 11px;background:rgba(0,0,0,.24);border-bottom:1px solid var(--line)}
+.toolbar{display:none;gap:6px;align-items:center;padding:9px 11px;background:#1d2029;border-bottom:1px solid var(--line)}
 .card.editmode .toolbar{display:flex}
 .card.editmode .settings{display:flex}
 .toolbar .divider{width:1px;height:22px;background:var(--line2);margin:0 3px;flex:0 0 auto}
+.toolbar .grow{flex:1}
 .tool{position:relative;display:inline-grid;place-items:center;width:38px;height:38px;flex:0 0 auto;
   border:1px solid var(--line2);background:rgba(255,255,255,.06);color:var(--text);border-radius:11px;
-  font-size:.95rem;transition:background .15s,transform .1s}
+  font-size:.95rem;transition:background .15s,transform .1s,opacity .15s}
 .tool:hover{background:rgba(255,255,255,.14)}
 .tool:active{transform:scale(.92)}
+.tool:disabled{opacity:.3;cursor:default;transform:none}
+.tool.active{background:var(--grad);border-color:transparent;color:#fff}
 .tool svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .tool.color{overflow:hidden;padding:0}
 .tool.color input{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:none;opacity:0;cursor:pointer}
+.tool.color:has(input:disabled) input{cursor:default}
 .tool.color .swatch{width:17px;height:17px;border-radius:6px;border:1px solid rgba(255,255,255,.45);pointer-events:none}
 
 .srow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;width:100%}
@@ -134,7 +150,7 @@ svg{display:block}
 .settings input[type="text"]{background:rgba(0,0,0,.3);color:var(--text);border:1px solid var(--line2);
   border-radius:11px;padding:9px 12px;min-width:150px;flex:1;min-height:40px;font-size:16px}
 .settings input[type="text"]:focus{outline:0;border-color:var(--accent)}
-
+.settings input.lblin{flex:0 1 150px;min-width:110px}
 .settings select{background:rgba(0,0,0,.3);color:var(--text);border:1px solid var(--line2);
   border-radius:11px;padding:9px 10px;min-height:40px;font-size:15px}
 .settings select:focus{outline:0;border-color:var(--accent)}
@@ -149,7 +165,12 @@ svg{display:block}
 .status{margin-top:24px;padding:13px 15px;background:rgba(255,255,255,.05);border:1px solid var(--line);
   border-radius:14px;color:var(--muted);font-size:.85rem;line-height:1.55}
 .status strong{color:var(--text);font-weight:600}
-.footer{margin-top:14px;color:var(--faint);font-size:.78rem;line-height:1.5}
+.adminrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.adminrow .ib.sm.wide{width:auto;padding:0 12px}
+.adminrow .ib .lbl{display:inline;font-size:.8rem}
+.footer{margin-top:16px;color:var(--faint);font-size:.78rem;line-height:1.6}
+.footer a{color:var(--muted);text-decoration:none}
+.footer a:hover{color:var(--text)}
 
 #tip{position:fixed;z-index:300;background:#0f1118;color:#f2f4f8;font-size:.76rem;font-weight:500;
   white-space:nowrap;padding:6px 10px;border-radius:8px;border:1px solid var(--line2);
@@ -177,6 +198,7 @@ svg{display:block}
 .tbtn:hover{background:rgba(255,255,255,.13)}
 .tbtn.primary{background:var(--grad);border-color:transparent;color:#fff;box-shadow:0 4px 12px rgba(93,110,224,.3)}
 .hint{font-size:.78rem;color:var(--faint);margin-top:9px;line-height:1.5}
+.hint.err{color:#ffc2c9;min-height:1.2em}
 
 /* ---------- Mobil ---------- */
 @media (max-width:1180px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -204,6 +226,7 @@ svg{display:block}
   .tool{width:42px;height:42px}
   .settings input[type="text"]{flex:1 1 100%}
   .sig{padding:17px 15px;font-size:14px}
+  .contactprev{padding:0 15px 17px}
   .modalback{align-items:end;padding:0}
   .modal{width:100%;max-width:none;border-radius:20px 20px 0 0;padding:22px 16px calc(22px + var(--safe-b))}
   .toast{left:12px;right:12px;bottom:calc(16px + var(--safe-b));transform:translateY(12px);text-align:center}
@@ -212,6 +235,7 @@ svg{display:block}
 @media (max-width:400px){
   .brand .logo{display:none}
   .topbar h1{font-size:1.05rem}
+  .ver{display:none}
 }
 </style>
 </head>
@@ -224,13 +248,14 @@ svg{display:block}
     <p>PIN eingeben, um die Signaturen zu laden.</p>
     <form id="unlockForm">
       <div class="pinrow">
-        <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="PIN" autofocus>
-        <button class="ib primary" type="submit" data-tip="Öffnen" aria-label="Öffnen">
+        <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="32" placeholder="PIN" autofocus>
+        <button id="unlockBtn" class="ib primary" type="submit" data-tip="Öffnen" aria-label="Öffnen">
           <svg viewBox="0 0 24 24"><path d="M5 12h13"/><path d="M12.5 6.5 19 12l-6.5 5.5"/></svg>
         </button>
       </div>
       <div id="error"></div>
     </form>
+    <div class="lockver" id="lockVer"></div>
   </div>
 </div>
 
@@ -239,22 +264,29 @@ svg{display:block}
     <div class="brand">
       <div class="logo"><svg viewBox="0 0 24 24"><path d="M3 17.5c3-.5 4.5-9 7-9s1 7 3.5 7 3-3.5 3-3.5"/><path d="M4 20.5h16"/></svg></div>
       <div>
-        <h1>Meine Signaturen</h1>
+        <h1>Meine Signaturen<span class="ver" id="verBadge"></span></h1>
         <p class="sub">Kopieren, bearbeiten oder verschlüsselt sichern.</p>
       </div>
     </div>
     <div class="actions">
       <button id="editToggle" class="ib wide" data-tip="Bearbeiten" aria-label="Bearbeiten"></button>
       <span class="sep"></span>
-      <button id="saveLocal" class="ib wide" data-tip="Verschlüsselt auf diesem Gerät sichern" aria-label="Auf Gerät speichern"></button>
-      <button id="exportJson" class="ib wide" data-tip="signatures.json herunterladen" aria-label="JSON exportieren"></button>
+      <button id="saveLocal" class="ib wide" data-tip="Verschlüsselt auf diesem Gerät sichern (Strg+S)" aria-label="Auf Gerät speichern"></button>
+      <button id="exportJson" class="ib wide" data-tip="Speichern + signatures.json herunterladen" aria-label="JSON exportieren"></button>
       <span class="sep"></span>
       <button id="lockBtn" class="ib wide" data-tip="Sperren" aria-label="Sperren"></button>
     </div>
   </div>
   <div id="grid" class="grid"></div>
-  <div class="status" id="status">Änderungen werden erst dauerhaft, wenn du sie auf dem Gerät speicherst oder die exportierte <strong>signatures.json</strong> auf GitHub ersetzt.</div>
-  <p class="footer">Die Signaturdaten stehen nicht im HTML. Sie werden erst nach erfolgreicher Entschlüsselung von <strong>signatures.json</strong> angezeigt.</p>
+  <div class="status" id="status"></div>
+  <div class="adminrow">
+    <button id="pinBtn" class="ib sm wide" data-tip="PIN für die Verschlüsselung ändern" aria-label="PIN ändern"></button>
+    <button id="discardLocal" class="ib sm wide danger hidden" data-tip="Lokale Kopie löschen – beim nächsten Entsperren wird der Server-Stand geladen" aria-label="Lokale Kopie löschen"></button>
+  </div>
+  <p class="footer">
+    Die Signaturdaten stehen nicht im HTML. Sie werden erst nach erfolgreicher Entschlüsselung von <strong>signatures.json</strong> angezeigt. Ohne ungespeicherte Änderungen sperrt sich das Tool nach <span id="autolockMin"></span> Minuten Inaktivität.<br>
+    <span id="footerVer"></span> · Made with Love © · <a id="feedbackLink" href="#">✉ Feedback</a>
+  </p>
 </main>
 
 <div id="tip"></div>
@@ -262,10 +294,19 @@ svg{display:block}
 <div id="modalRoot"></div>
 
 <script>
-const DATA_FILE="signatures.json", LOCAL_KEY="signatureLibraryEncryptedV1";
-let currentPin="",data=null,editing=false;
+const APP_NAME="Signature Library",APP_VERSION="1.1.0";
+const DATA_FILE="signatures.json",LOCAL_KEY="signatureLibraryEncryptedV1",AUTOLOCK_MIN=10;
+let currentPin="",data=null,editing=false,dirty=false;
+let lastSel=null,lastActivity=Date.now();
+const sourceMode=new Set();
 const enc=new TextEncoder(),dec=new TextDecoder();
 const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const store={
+  get(k){try{return localStorage.getItem(k)}catch(e){return null}},
+  set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}},
+  del(k){try{localStorage.removeItem(k)}catch(e){}}
+};
 
 /* ---------- Icons ---------- */
 const ICONS={
@@ -281,7 +322,12 @@ const ICONS={
   link:'<path d="M10 13.5a3.5 3.5 0 0 0 5 0l3-3a3.54 3.54 0 0 0-5-5l-1.5 1.5"/><path d="M14 10.5a3.5 3.5 0 0 0-5 0l-3 3a3.54 3.54 0 0 0 5 5l1.5-1.5"/>',
   unlink:'<path d="M9.5 15 8 16.5a3.54 3.54 0 0 1-5-5L4.5 10"/><path d="M14.5 9 16 7.5a3.54 3.54 0 0 1 5 5L19.5 14"/><path d="M4 20 20 4"/>',
   clear:'<path d="M5 6.5h10"/><path d="M10 6.5v11"/><path d="M16 14l5 5"/><path d="M21 14l-5 5"/>',
-  plus:'<path d="M12 5v14"/><path d="M5 12h14"/>'
+  plus:'<path d="M12 5v14"/><path d="M5 12h14"/>',
+  up:'<path d="M12 19V5"/><path d="M6 11l6-6 6 6"/>',
+  down:'<path d="M12 5v14"/><path d="M6 13l6 6 6-6"/>',
+  code:'<path d="M8.5 7 3.5 12l5 5"/><path d="M15.5 7l5 5-5 5"/>',
+  key:'<circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3"/><path d="M16 7l3 3"/><path d="M13.5 9.5l2 2"/>',
+  deviceX:'<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 9.5l4 4"/><path d="M14 9.5l-4 4"/>'
 };
 const svg=n=>`<svg viewBox="0 0 24 24">${ICONS[n]}</svg>`;
 const CARD_GRADS=[
@@ -291,121 +337,231 @@ const CARD_GRADS=[
   "linear-gradient(90deg,#8a7bbf,#9a86c4)"
 ];
 
-/* ---------- Krypto / Laden ---------- */
+/* ---------- Krypto ---------- */
 function b64ToBytes(s){const bin=atob(s),out=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);return out}
 function bytesToB64(bytes){let s="",chunk=0x8000;for(let i=0;i<bytes.length;i+=chunk)s+=String.fromCharCode(...bytes.subarray(i,i+chunk));return btoa(s)}
 async function deriveKey(pin,salt,iterations){const m=await crypto.subtle.importKey("raw",enc.encode(pin),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations,hash:"SHA-256"},m,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
 async function decryptWrapper(w,pin){const key=await deriveKey(pin,b64ToBytes(w.salt),w.iterations);const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64ToBytes(w.iv)},key,b64ToBytes(w.ciphertext));return JSON.parse(dec.decode(plain))}
 async function encryptData(obj,pin){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),iterations=200000;const key=await deriveKey(pin,salt,iterations);const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,enc.encode(JSON.stringify(obj)));return{version:1,cipher:"AES-GCM",kdf:"PBKDF2-SHA256",iterations,salt:bytesToB64(salt),iv:bytesToB64(iv),ciphertext:bytesToB64(new Uint8Array(ct))}}
-async function loadWrapper(){const local=localStorage.getItem(LOCAL_KEY);if(local){try{return{wrapper:JSON.parse(local),source:"local"}}catch(e){}}const r=await fetch(DATA_FILE,{cache:"no-store"});if(!r.ok)throw new Error();return{wrapper:await r.json(),source:"github"}}
+
+/* ---------- Hilfen ---------- */
+function fmt(s){
+  if(!s)return "unbekannt";
+  const d=new Date(s);if(isNaN(d))return s;
+  return s.length>10?d.toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"}):d.toLocaleDateString("de-DE");
+}
+function migrate(d){
+  d.signatures??=[];
+  d.signatures.forEach(s=>{
+    s.id??="sig-"+Math.random().toString(36).slice(2,9);
+    s.contactActions??={};
+    const c=s.contactActions;
+    if(c.waEnabled===undefined)c.waEnabled=!!(c.enabled&&c.whatsapp);
+    c.phone??="";c.tgEnabled??=false;c.tgUser??="";
+    delete c.enabled;delete c.whatsapp;delete c.telegram;
+  });
+  return d;
+}
+function markDirty(){dirty=true;$("#saveLocal").classList.add("dirty")}
+function clearDirty(){dirty=false;$("#saveLocal").classList.remove("dirty")}
+function setStatus(html){
+  $("#status").innerHTML=html;
+  $("#discardLocal").classList.toggle("hidden",!store.get(LOCAL_KEY));
+}
+
+/* ---------- Entsperren: lokale + Server-Version laden, neuere gewinnt ---------- */
+async function tryDecryptLocal(raw,pin){
+  if(!raw)return null;
+  try{return{ok:true,d:await decryptWrapper(JSON.parse(raw),pin)}}catch(e){return{ok:false}}
+}
+async function tryDecryptServer(pin){
+  let w;
+  try{const r=await fetch(DATA_FILE,{cache:"no-store"});if(!r.ok)return{ok:false,net:true};w=await r.json()}
+  catch(e){return{ok:false,net:true}}
+  try{return{ok:true,d:await decryptWrapper(w,pin)}}catch(e){return{ok:false}}
+}
 
 $("#unlockForm").addEventListener("submit",async e=>{
   e.preventDefault();
-  const pin=$("#pin").value.trim(),error=$("#error");
-  error.textContent="Öffne …";
-  try{
-    const loaded=await loadWrapper();
-    data=await decryptWrapper(loaded.wrapper,pin);
-    currentPin=pin;
-    data.signatures.forEach(s=>{
-      s.contactActions??={};
-      const c=s.contactActions;
-      if(c.waEnabled===undefined)c.waEnabled=!!(c.enabled&&c.whatsapp);
-      c.phone??="";c.tgEnabled??=false;c.tgUser??="";
-      delete c.enabled;delete c.whatsapp;delete c.telegram;
-    });
-    error.textContent="";
-    $("#lockScreen").classList.add("hidden");
-    $("#app").classList.remove("hidden");
-    $("#status").innerHTML=loaded.source==="local"
-      ?"Geladen wurde die <strong>lokal gespeicherte</strong> Version dieses Geräts."
-      :"Geladen wurde <strong>signatures.json</strong> vom Server.";
-    render();
-  }catch(err){
-    error.textContent="PIN falsch oder signatures.json konnte nicht geladen werden.";
+  const pin=$("#pin").value.trim(),error=$("#error"),btn=$("#unlockBtn");
+  if(!pin){error.textContent="Bitte PIN eingeben.";return}
+  error.textContent="Öffne …";btn.disabled=true;
+  const raw=store.get(LOCAL_KEY);
+  const [local,server]=await Promise.all([tryDecryptLocal(raw,pin),tryDecryptServer(pin)]);
+  btn.disabled=false;
+
+  const L=local&&local.ok?local.d:null,S=server.ok?server.d:null;
+  let use=null,src="",note="";
+  if(L&&S){
+    const lu=L.updated||"",su=S.updated||"";
+    if(lu>=su){use=L;src="local";if(lu!==su)note=` Der Stand auf dem Server (${fmt(su)}) ist älter – exportieren und auf GitHub ersetzen, damit andere Geräte ihn bekommen.`}
+    else{use=S;src="server";note=` Die lokale Kopie (${fmt(lu)}) war älter und wurde nicht verwendet.`}
+  }else if(L){
+    use=L;src="local";
+    note=server.net?" Der Server war nicht erreichbar.":" signatures.json auf dem Server ließ sich mit dieser PIN nicht öffnen.";
+  }else if(S){
+    use=S;src="server";
+    if(local&&!local.ok)note=" Eine lokale Kopie mit anderer PIN wurde ignoriert.";
   }
+  if(!use){
+    error.textContent=(server.net&&!raw)?"signatures.json konnte nicht geladen werden (offline?).":"PIN falsch.";
+    $("#pin").select();
+    return;
+  }
+
+  data=migrate(use);currentPin=pin;clearDirty();
+  error.textContent="";$("#pin").value="";
+  $("#lockScreen").classList.add("hidden");
+  $("#app").classList.remove("hidden");
+  setStatus((src==="local"
+    ?`Geladen: <strong>lokale Kopie</strong> dieses Geräts (Stand ${fmt(use.updated)}).`
+    :`Geladen: <strong>signatures.json</strong> vom Server (Stand ${fmt(use.updated)}).`)+note);
+  lastActivity=Date.now();
+  render();
 });
 
-/* ---------- Links ---------- */
+/* ---------- Links / Telefonnummern ---------- */
+function cleanPhone(v){
+  let p=String(v||"").replace(/\(0\)/g,"").replace(/[^\d+]/g,"");
+  if(p.startsWith("00"))p="+"+p.slice(2);
+  return p;
+}
 function normalizeLink(v){
   v=v.trim();
   if(!v)return "";
-  if(/^mailto:/i.test(v)||/^tel:/i.test(v)||/^https?:\/\//i.test(v))return v;
+  if(/^tel:/i.test(v))return "tel:"+cleanPhone(v.slice(4));
+  if(/^(mailto:|https?:\/\/)/i.test(v))return v;
   if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))return "mailto:"+v;
-  if(/^\+?[0-9 ()\-/.]{6,}$/.test(v))return "tel:"+v.replace(/[^\d+]/g,"");
-  return "https://"+v.replace(/^www\./i,"www.");
+  if(/^\+?[0-9 ()\-/.]{6,}$/.test(v))return "tel:"+cleanPhone(v);
+  return "https://"+v;
 }
 
-function openLinkDialog(sig,item){
+/* Merkt sich die letzte Cursor-Position/Markierung in einer Signatur,
+   damit Toolbar und Dialoge sie wiederherstellen können. */
+document.addEventListener("selectionchange",()=>{
+  const s=getSelection();if(!s.rangeCount)return;
+  const n=s.anchorNode,el=n&&(n.nodeType===1?n:n.parentNode);
+  const sig=el&&el.closest?el.closest(".sig.editing"):null;
+  if(sig)lastSel={sig,range:s.getRangeAt(0).cloneRange()};
+});
+function restoreSel(sig){
+  sig.focus({preventScroll:true});
+  let r=lastSel&&lastSel.sig===sig?lastSel.range:null;
+  if(!r){r=document.createRange();r.selectNodeContents(sig);r.collapse(false)}
+  const s=getSelection();s.removeAllRanges();s.addRange(r);
+}
+
+/* ---------- Modal ---------- */
+function openModal(html){
   const root=$("#modalRoot");
-  root.innerHTML=`<div class="modalback"><div class="modal">
-    <h3>Link einfügen</h3>
-    <label>Linktext</label><input id="linkText" placeholder="z. B. marco@example.com">
-    <label>Ziel</label><input id="linkTarget" placeholder="E-Mail, Website oder Telefonnummer">
-    <div class="hint">E-Mail-Adressen werden automatisch zu mailto:, Telefonnummern zu tel: und Websites zu https://.</div>
-    <div class="modalactions"><button class="tbtn" id="cancelLink">Abbrechen</button><button class="tbtn primary" id="insertLink">Einfügen</button></div>
-  </div></div>`;
-  const sel=window.getSelection();
-  const selected=sel && sel.toString ? sel.toString().trim() : "";
-  $("#linkText").value=selected;
-  $("#linkTarget").value=selected;
-  $("#cancelLink").onclick=()=>root.innerHTML="";
+  root.innerHTML=`<div class="modalback"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`;
+  const back=root.firstElementChild;
+  back.addEventListener("mousedown",e=>{if(e.target===back)closeModal()});
+  root.querySelectorAll("input").forEach(i=>i.addEventListener("keydown",e=>{
+    if(e.key==="Enter"){e.preventDefault();root.querySelector(".tbtn.primary")?.click()}
+  }));
+  root.querySelectorAll("[data-close]").forEach(b=>b.onclick=closeModal);
+  const first=root.querySelector("input:not([disabled])");if(first)setTimeout(()=>first.focus(),40);
+  return root;
+}
+function closeModal(){$("#modalRoot").innerHTML=""}
+
+function openLinkDialog(sig,sync){
+  const range=lastSel&&lastSel.sig===sig?lastSel.range.cloneRange():null;
+  const selected=range?range.toString().trim():"";
+  let anchor=null;
+  if(range){
+    let n=range.commonAncestorContainer;if(n.nodeType===3)n=n.parentNode;
+    anchor=n&&n.closest?n.closest("a"):null;
+    if(anchor&&!sig.contains(anchor))anchor=null;
+  }
+  const curText=anchor?anchor.textContent:selected;
+  const curHref=anchor?(anchor.getAttribute("href")||""):selected;
+  openModal(`
+    <h3>${anchor?"Link bearbeiten":"Link einfügen"}</h3>
+    <label>Linktext</label><input id="linkText" placeholder="z. B. 0821 123456" value="${esc(curText)}">
+    <label>Ziel</label><input id="linkTarget" placeholder="E-Mail, Website oder Telefonnummer" value="${esc(curHref)}">
+    <div class="hint">E-Mail-Adressen werden zu mailto:, Telefonnummern zu tel: (internationales Format, „(0)“ wird entfernt) und Websites zu https://.</div>
+    <div class="hint" id="linkPreview"></div>
+    <div class="modalactions"><button class="tbtn" data-close>Abbrechen</button><button class="tbtn primary" id="insertLink">${anchor?"Übernehmen":"Einfügen"}</button></div>`);
+  const prev=()=>{const t=normalizeLink($("#linkTarget").value);$("#linkPreview").textContent=t?"→ "+t:""};
+  $("#linkTarget").addEventListener("input",prev);prev();
   $("#insertLink").onclick=()=>{
     const text=$("#linkText").value.trim(),target=normalizeLink($("#linkTarget").value);
-    if(!target)return;
-    sig.focus();
-    if(selected){
-      document.execCommand("createLink",false,target);
+    if(!target){$("#linkTarget").focus();return}
+    if(anchor){
+      anchor.setAttribute("href",target);
+      if(text&&text!==anchor.textContent)anchor.textContent=text;
     }else{
-      document.execCommand("insertHTML",false,`<a href="${target.replace(/"/g,"&quot;")}">${(text||$("#linkTarget").value).replace(/</g,"&lt;").replace(/>/g,"&gt;")}</a>`);
+      restoreSel(sig);
+      if(selected&&(!text||text===selected)){
+        document.execCommand("createLink",false,target);
+      }else{
+        document.execCommand("insertHTML",false,`<a href="${esc(target)}">${esc(text||$("#linkTarget").value.trim())}</a>`);
+      }
     }
-    item.html=sig.innerHTML;root.innerHTML="";
+    sync();closeModal();
   };
 }
 
+/* ---------- Kontaktzeilen (WhatsApp / Telegram) ---------- */
 const SYMBOLS={
-  "bubble":"\uD83D\uDDE8\uFE0E",  // Sprechblase, einfarbig (Segoe UI Symbol / Apple: ok)
-  "bubble2":"\uD83D\uDCAC",        // Sprechblase als Emoji – immer da, aber farbig
-  "phone":"\u2706\uFE0E",          // Telefonhörer
-  "classic":"\u260E\uFE0E",        // klassisches Telefon
+  "bubble":"🗨︎",  // Sprechblase, einfarbig
+  "bubble2":"💬",        // Sprechblase als Emoji (farbig)
+  "phone":"✆︎",          // Telefonhörer
+  "classic":"☎︎",        // klassisches Telefon
   "none":""
 };
 function contactLine(href,symKey,label){
   const sym=SYMBOLS[symKey??"bubble"]||"";
-  const text=(label||"").trim();
+  const text=esc((label||"").trim());
   const inner=(sym?`<span style="font-size:15px">${sym}</span>${text?"&nbsp;":""}`:"")+text;
   if(!inner)return "";
-  return `<div style="margin-top:4px"><a href="${href}" style="color:#5b6470;text-decoration:none;font-family:Arial,sans-serif;font-size:13px">${inner}</a></div>`;
+  return `<div style="margin-top:4px"><a href="${esc(href)}" style="color:#5b6470;text-decoration:none;font-family:Arial,sans-serif;font-size:13px">${inner}</a></div>`;
 }
 function contactHtml(c){
   if(!c)return "";
   const lines=[];
   if(c.waEnabled&&c.phone){
-    const p=c.phone.replace(/[^\d+]/g,"").replace(/^\+/,"");
-    lines.push(contactLine(`https://wa.me/${p}`,c.symbol,c.label??"WhatsApp"));
+    const p=cleanPhone(c.phone).replace(/^\+/,"");
+    if(p)lines.push(contactLine(`https://wa.me/${p}`,c.symbol,c.label??"WhatsApp"));
   }
   if(c.tgEnabled&&c.tgUser){
-    const u=c.tgUser.trim().replace(/^@/,"").replace(/^https?:\/\/t\.me\//i,"");
-    if(u)lines.push(contactLine(`https://t.me/${u}`,c.tgSymbol,c.tgLabel??"Telegram"));
+    const u=c.tgUser.trim().replace(/^https?:\/\/t\.me\//i,"").replace(/^@/,"");
+    if(u)lines.push(contactLine(`https://t.me/${encodeURIComponent(u)}`,c.tgSymbol,c.tgLabel??"Telegram"));
   }
   const body=lines.filter(Boolean).join("");
   return body?`<div style="margin-top:10px">${body}</div>`:"";
 }
 
 /* ---------- Render ---------- */
+function iconBtn(icon,tip,fn,{disabled=false,cls=""}={}){
+  const b=document.createElement("button");
+  b.className=("ib sm "+cls).trim();b.innerHTML=svg(icon);
+  b.dataset.tip=tip;b.setAttribute("aria-label",tip);
+  b.disabled=disabled;b.onclick=fn;
+  return b;
+}
+
 function render(){
-  const grid=$("#grid");grid.innerHTML="";
+  const grid=$("#grid");grid.innerHTML="";lastSel=null;
+  const n=data.signatures.length;
+
   data.signatures.forEach((item,index)=>{
     const grad=CARD_GRADS[index%CARD_GRADS.length];
+    const c=item.contactActions;
+    const src=editing&&sourceMode.has(item.id);
     const card=document.createElement("section");
     card.className="card"+(editing?" editmode":"");
     card.style.setProperty("--cg",grad);
 
+    /* Kopf */
     const head=document.createElement("div");head.className="cardhead";
     const titleWrap=document.createElement("div");titleWrap.className="titlewrap";
     if(editing){
       const inp=document.createElement("input");inp.className="cardtitle editable";inp.value=item.title;
-      inp.oninput=()=>item.title=inp.value;titleWrap.appendChild(inp);
+      inp.setAttribute("aria-label","Titel");
+      inp.oninput=()=>{item.title=inp.value;markDirty()};titleWrap.appendChild(inp);
     }else{
       const dot=document.createElement("span");dot.className="dot";dot.style.background=grad;
       const h=document.createElement("h2");h.className="cardtitle";h.textContent=item.title;
@@ -417,91 +573,107 @@ function render(){
     copy.className="ib sm primary wide";copy.innerHTML=svg("clipboard")+'<span class="lbl">Kopieren</span>';
     copy.dataset.tip="Mit Formatierung kopieren";copy.setAttribute("aria-label","Mit Formatierung kopieren");
     copy.onclick=()=>copySignature(index,copy,false);
-    buttons.appendChild(copy);
-
     const copyPlain=document.createElement("button");
     copyPlain.className="ib sm wide";copyPlain.innerHTML=svg("text")+'<span class="lbl">Nur Text</span>';
-    copyPlain.dataset.tip="Als reinen Text kopieren";copyPlain.setAttribute("aria-label","Als reinen Text kopieren");
+    copyPlain.dataset.tip="Als reinen Text kopieren (Links als Adresse)";copyPlain.setAttribute("aria-label","Als reinen Text kopieren");
     copyPlain.onclick=()=>copySignature(index,copyPlain,true);
-    buttons.appendChild(copyPlain);
-
+    buttons.append(copy,copyPlain);
     if(editing){
-      const dup=document.createElement("button");
-      dup.className="ib sm";dup.innerHTML=svg("duplicate");
-      dup.dataset.tip="Duplizieren";dup.setAttribute("aria-label","Duplizieren");
-      dup.onclick=()=>duplicateSig(index);buttons.appendChild(dup);
-      const del=document.createElement("button");
-      del.className="ib sm danger";del.innerHTML=svg("trash");
-      del.dataset.tip="Löschen";del.setAttribute("aria-label","Löschen");
-      del.onclick=()=>deleteSig(index);buttons.appendChild(del);
+      buttons.append(
+        iconBtn("up","Nach oben",()=>moveSig(index,-1),{disabled:index===0}),
+        iconBtn("down","Nach unten",()=>moveSig(index,1),{disabled:index===n-1}),
+        iconBtn("duplicate","Duplizieren",()=>duplicateSig(index)),
+        iconBtn("trash","Löschen",()=>deleteSig(index),{cls:"danger"})
+      );
     }
     head.append(titleWrap,buttons);
 
+    /* Toolbar */
     const toolbar=document.createElement("div");toolbar.className="toolbar";
+    const dis=src?" disabled":"";
     toolbar.innerHTML=
-      `<button class="tool" data-cmd="bold" data-tip="Fett" aria-label="Fett"><b>B</b></button>`+
-      `<button class="tool" data-cmd="italic" data-tip="Kursiv" aria-label="Kursiv"><i>I</i></button>`+
-      `<button class="tool" data-cmd="underline" data-tip="Unterstrichen" aria-label="Unterstrichen"><u>U</u></button>`+
+      `<button class="tool" data-cmd="bold" data-tip="Fett" aria-label="Fett"${dis}><b>B</b></button>`+
+      `<button class="tool" data-cmd="italic" data-tip="Kursiv" aria-label="Kursiv"${dis}><i>I</i></button>`+
+      `<button class="tool" data-cmd="underline" data-tip="Unterstrichen" aria-label="Unterstrichen"${dis}><u>U</u></button>`+
       `<span class="divider"></span>`+
-      `<button class="tool" data-action="link" data-tip="Link einfügen" aria-label="Link einfügen">${svg("link")}</button>`+
-      `<button class="tool" data-action="unlink" data-tip="Link entfernen" aria-label="Link entfernen">${svg("unlink")}</button>`+
+      `<button class="tool" data-action="link" data-tip="Link einfügen / bearbeiten" aria-label="Link einfügen"${dis}>${svg("link")}</button>`+
+      `<button class="tool" data-action="unlink" data-tip="Link entfernen" aria-label="Link entfernen"${dis}>${svg("unlink")}</button>`+
       `<span class="divider"></span>`+
-      `<button class="tool color" data-tip="Textfarbe" aria-label="Textfarbe"><span class="swatch" style="background:#2f5fc7"></span><input type="color" value="#2f5fc7"></button>`+
-      `<button class="tool" data-cmd="removeFormat" data-tip="Formatierung entfernen" aria-label="Formatierung entfernen">${svg("clear")}</button>`;
-
-    const settings=document.createElement("div");settings.className="settings";
-    const c=item.contactActions;
-    const symOpts=v=>`<option value="bubble" ${v==="bubble"?"selected":""}>\uD83D\uDDE8\uFE0E Sprechblase</option>
-      <option value="bubble2" ${v==="bubble2"?"selected":""}>\uD83D\uDCAC Sprechblase farbig</option>
-      <option value="phone" ${v==="phone"?"selected":""}>\u2706\uFE0E Hörer</option>
-      <option value="classic" ${v==="classic"?"selected":""}>\u260E\uFE0E Telefon</option>
-      <option value="none" ${v==="none"?"selected":""}>ohne Symbol</option>`;
-    settings.innerHTML=`
-      <div class="srow">
-        <label data-tip="Zeile in der Signatur anzeigen"><input type="checkbox" class="wa-on" ${c.waEnabled?"checked":""}> WhatsApp</label>
-        <input class="wa-phone" type="text" inputmode="tel" value="${(c.phone||"").replace(/"/g,"&quot;")}" placeholder="Nummer, z. B. +49 …">
-        <select class="wa-sym" data-tip="Symbol vor dem Text">${symOpts(c.symbol??"bubble")}</select>
-        <input class="wa-label" type="text" value="${(c.label??"WhatsApp").replace(/"/g,"&quot;")}" placeholder="Beschriftung" style="flex:0 1 150px;min-width:110px">
-      </div>
-      <div class="srow">
-        <label data-tip="Zeile in der Signatur anzeigen"><input type="checkbox" class="tg-on" ${c.tgEnabled?"checked":""}> Telegram</label>
-        <input class="tg-user" type="text" value="${(c.tgUser||"").replace(/"/g,"&quot;")}" placeholder="@nutzername">
-        <select class="tg-sym" data-tip="Symbol vor dem Text">${symOpts(c.tgSymbol??"bubble")}</select>
-        <input class="tg-label" type="text" value="${(c.tgLabel??"Telegram").replace(/"/g,"&quot;")}" placeholder="Beschriftung" style="flex:0 1 150px;min-width:110px">
-      </div>`;
-
-    const sig=document.createElement("div");sig.className="sig"+(editing?" editing":"");
-    sig.innerHTML=item.html;sig.contentEditable=editing?"true":"false";
-    sig.oninput=()=>item.html=sig.innerHTML;sig.onblur=()=>item.html=sig.innerHTML;
-
-    toolbar.querySelectorAll("[data-cmd]").forEach(b=>b.onclick=()=>{sig.focus();document.execCommand(b.dataset.cmd,false,null);item.html=sig.innerHTML});
-    toolbar.querySelector('[data-action="link"]').onclick=()=>openLinkDialog(sig,item);
-    toolbar.querySelector('[data-action="unlink"]').onclick=()=>{sig.focus();document.execCommand("unlink",false,null);item.html=sig.innerHTML};
-    const colorInput=toolbar.querySelector('input[type="color"]');
-    colorInput.oninput=e=>{
-      toolbar.querySelector(".swatch").style.background=e.target.value;
-      sig.focus();document.execCommand("foreColor",false,e.target.value);item.html=sig.innerHTML;
+      `<span class="tool color" data-tip="Textfarbe" aria-label="Textfarbe"><span class="swatch" style="background:#2f5fc7"></span><input type="color" value="#2f5fc7"${dis}></span>`+
+      `<button class="tool" data-cmd="removeFormat" data-tip="Formatierung entfernen" aria-label="Formatierung entfernen"${dis}>${svg("clear")}</button>`+
+      `<span class="grow"></span>`+
+      `<button class="tool${src?" active":""}" data-action="source" data-tip="${src?"Zurück zur Vorschau":"HTML-Quelltext bearbeiten"}" aria-label="HTML-Quelltext">${svg("code")}</button>`;
+    toolbar.querySelector('[data-action="source"]').onclick=()=>{
+      if(sourceMode.has(item.id))sourceMode.delete(item.id);else sourceMode.add(item.id);
+      render();
     };
 
-    settings.querySelector(".wa-on").onchange=e=>{c.waEnabled=e.target.checked;render()};
-    settings.querySelector(".wa-phone").oninput=e=>c.phone=e.target.value;
-    settings.querySelector(".wa-phone").onblur=()=>render();
-    settings.querySelector(".wa-sym").onchange=e=>{c.symbol=e.target.value;render()};
-    settings.querySelector(".wa-label").oninput=e=>c.label=e.target.value;
-    settings.querySelector(".wa-label").onblur=()=>render();
-    settings.querySelector(".tg-on").onchange=e=>{c.tgEnabled=e.target.checked;render()};
-    settings.querySelector(".tg-user").oninput=e=>c.tgUser=e.target.value;
-    settings.querySelector(".tg-user").onblur=()=>render();
-    settings.querySelector(".tg-sym").onchange=e=>{c.tgSymbol=e.target.value;render()};
-    settings.querySelector(".tg-label").oninput=e=>c.tgLabel=e.target.value;
-    settings.querySelector(".tg-label").onblur=()=>render();
+    /* Kontakt-Einstellungen */
+    const settings=document.createElement("div");settings.className="settings";
+    const symOpts=v=>[["bubble","🗨︎ Sprechblase"],["bubble2","💬 Sprechblase farbig"],["phone","✆︎ Hörer"],["classic","☎︎ Telefon"],["none","ohne Symbol"]]
+      .map(([k,t])=>`<option value="${k}"${v===k?" selected":""}>${t}</option>`).join("");
+    settings.innerHTML=`
+      <div class="srow">
+        <label data-tip="Zeile in der Signatur anzeigen"><input type="checkbox" class="wa-on"${c.waEnabled?" checked":""}> WhatsApp</label>
+        <input class="wa-phone" type="text" inputmode="tel" value="${esc(c.phone)}" placeholder="Nummer, z. B. +49 151 …">
+        <select class="wa-sym" data-tip="Symbol vor dem Text">${symOpts(c.symbol??"bubble")}</select>
+        <input class="wa-label lblin" type="text" value="${esc(c.label??"WhatsApp")}" placeholder="Beschriftung">
+      </div>
+      <div class="srow">
+        <label data-tip="Zeile in der Signatur anzeigen"><input type="checkbox" class="tg-on"${c.tgEnabled?" checked":""}> Telegram</label>
+        <input class="tg-user" type="text" value="${esc(c.tgUser)}" placeholder="@nutzername">
+        <select class="tg-sym" data-tip="Symbol vor dem Text">${symOpts(c.tgSymbol??"bubble")}</select>
+        <input class="tg-label lblin" type="text" value="${esc(c.tgLabel??"Telegram")}" placeholder="Beschriftung">
+      </div>`;
 
-    card.append(head,toolbar,settings,sig);
-    if(!editing && contactHtml(c)){
-      const holder=document.createElement("div");
-      holder.style.background="#fff";holder.style.padding="0 20px 18px";
-      holder.innerHTML=contactHtml(c);card.appendChild(holder);
+    /* Vorschau der Kontaktzeilen – wird live aktualisiert, ohne neu zu rendern */
+    const prev=document.createElement("div");prev.className="contactprev";
+    const upd=()=>{const h=contactHtml(c);prev.innerHTML=h;prev.classList.toggle("hidden",!h)};
+    upd();
+    const bind=(sel,key,prop="value",evt="input")=>{
+      const el=settings.querySelector(sel);
+      el.addEventListener(evt,()=>{c[key]=el[prop];markDirty();upd()});
+    };
+    bind(".wa-on","waEnabled","checked","change");
+    bind(".wa-phone","phone");
+    bind(".wa-sym","symbol","value","change");
+    bind(".wa-label","label");
+    bind(".tg-on","tgEnabled","checked","change");
+    bind(".tg-user","tgUser");
+    bind(".tg-sym","tgSymbol","value","change");
+    bind(".tg-label","tgLabel");
+
+    /* Signatur-Inhalt */
+    let body;
+    if(src){
+      body=document.createElement("textarea");body.className="src";body.value=item.html;
+      body.spellcheck=false;body.setAttribute("aria-label","HTML-Quelltext");
+      body.oninput=()=>{item.html=body.value;markDirty()};
+    }else{
+      body=document.createElement("div");body.className="sig"+(editing?" editing":"");
+      body.innerHTML=item.html;body.contentEditable=editing?"true":"false";
+      const sync=()=>{item.html=body.innerHTML;markDirty()};
+      body.addEventListener("input",sync);
+
+      if(editing){
+        /* Toolbar-Klicks sollen die Markierung im Text nicht wegnehmen */
+        toolbar.addEventListener("mousedown",e=>{const t=e.target.closest(".tool");if(t&&!t.classList.contains("color"))e.preventDefault()});
+        toolbar.querySelectorAll("[data-cmd]").forEach(b=>b.onclick=()=>{
+          restoreSel(body);document.execCommand(b.dataset.cmd,false,null);sync();
+        });
+        toolbar.querySelector('[data-action="link"]').onclick=()=>openLinkDialog(body,sync);
+        toolbar.querySelector('[data-action="unlink"]').onclick=()=>{restoreSel(body);document.execCommand("unlink",false,null);sync()};
+        const colorInput=toolbar.querySelector('input[type="color"]');
+        colorInput.oninput=e=>{
+          toolbar.querySelector(".swatch").style.background=e.target.value;
+          restoreSel(body);
+          try{document.execCommand("styleWithCSS",false,true)}catch(_){}
+          document.execCommand("foreColor",false,e.target.value);sync();
+        };
+      }
     }
+
+    card.append(head,toolbar,settings,body,prev);
     grid.appendChild(card);
   });
 
@@ -514,34 +686,74 @@ function render(){
 }
 
 /* ---------- Kopieren ---------- */
+/* Grundformat inline mitgeben, sonst übernimmt das Mailprogramm seine eigene Schrift/Farbe */
+function buildCopyNode(item){
+  const wrap=document.createElement("div");
+  wrap.setAttribute("style","font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#222222");
+  wrap.innerHTML=item.html+contactHtml(item.contactActions);
+  wrap.querySelectorAll("a").forEach(a=>{
+    const st=a.getAttribute("style")||"";
+    if(!/(^|;)\s*color\s*:/i.test(st))a.style.color="#2f5fc7";
+  });
+  return wrap;
+}
+/* Für „Nur Text“: Linkziel in Klammern anhängen, wenn es nicht schon im Text steht */
+function annotateLinks(node){
+  const digits=s=>s.replace(/\D/g,"");
+  const bare=s=>s.replace(/^https?:\/\//i,"").replace(/^www\./i,"").replace(/\/$/,"").toLowerCase();
+  node.querySelectorAll("a[href]").forEach(a=>{
+    const href=a.getAttribute("href")||"",shown=a.textContent.replace(/ /g," ").trim();
+    let target=href,same=false;
+    if(/^mailto:/i.test(href)){target=href.slice(7).split("?")[0];same=shown.toLowerCase().includes(target.toLowerCase())}
+    else if(/^tel:/i.test(href)){target=href.slice(4);const d=digits(target).slice(-6);same=d.length>=6&&digits(shown).endsWith(d)}
+    else{same=bare(shown)===bare(href)||shown.includes(href)}
+    if(!same&&target)a.append(` (${target})`);
+  });
+}
 async function copySignature(index,button,plainOnly){
-  const item=data.signatures[index],tmp=document.createElement("div");
-  tmp.innerHTML=item.html+contactHtml(item.contactActions);
-  tmp.style.position="fixed";tmp.style.left="-9999px";tmp.style.background="#fff";
-  document.body.appendChild(tmp);
-  const html=tmp.innerHTML,plain=tmp.innerText.replace(/\n{3,}/g,"\n\n").trim();
+  if(button.dataset.busy)return;
+  const item=data.signatures[index];
+  const holder=document.createElement("div");
+  holder.style.cssText="position:fixed;left:-9999px;top:0;width:600px;background:#fff";
+  const node=buildCopyNode(item);
+  const pnode=node.cloneNode(true);annotateLinks(pnode);
+  holder.append(node,pnode);document.body.appendChild(holder);
+  const html=node.outerHTML;
+  const plain=pnode.innerText.replace(/ /g," ").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
+  let ok=true;
   try{
     if(plainOnly){
-      if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(plain)}
-      else{legacyCopy(tmp)}
+      if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(plain);
+      else ok=legacyCopyText(plain);
     }else if(navigator.clipboard&&window.ClipboardItem){
-      const clip=new ClipboardItem({"text/html":new Blob([html],{type:"text/html"}),"text/plain":new Blob([plain],{type:"text/plain"})});
-      await navigator.clipboard.write([clip]);
+      await navigator.clipboard.write([new ClipboardItem({
+        "text/html":new Blob([html],{type:"text/html"}),
+        "text/plain":new Blob([plain],{type:"text/plain"})
+      })]);
     }else{
-      legacyCopy(tmp);
+      ok=legacyCopyNode(node);
     }
-    flash(button,plainOnly?"Als Text kopiert":"Signatur kopiert");
   }catch(e){
-    legacyCopy(tmp);
-    flash(button,plainOnly?"Als Text kopiert":"Signatur kopiert");
-  }finally{tmp.remove()}
+    ok=plainOnly?legacyCopyText(plain):legacyCopyNode(node);
+  }finally{holder.remove()}
+  if(ok)flash(button,plainOnly?"Als Text kopiert":"Signatur kopiert");
+  else showToast("Kopieren nicht möglich");
 }
-function legacyCopy(node){
+function legacyCopyNode(node){
   const r=document.createRange();r.selectNodeContents(node);
   const s=getSelection();s.removeAllRanges();s.addRange(r);
-  document.execCommand("copy");s.removeAllRanges();
+  let ok=false;try{ok=document.execCommand("copy")}catch(e){}
+  s.removeAllRanges();return ok;
+}
+function legacyCopyText(text){
+  const ta=document.createElement("textarea");
+  ta.value=text;ta.setAttribute("readonly","");ta.style.cssText="position:fixed;left:-9999px;top:0";
+  document.body.appendChild(ta);ta.select();
+  let ok=false;try{ok=document.execCommand("copy")}catch(e){}
+  ta.remove();return ok;
 }
 function flash(button,msg){
+  button.dataset.busy="1";
   const wasPrimary=button.classList.contains("primary");
   const icon=button.querySelector("svg"),oldIcon=icon?icon.outerHTML:"";
   if(icon)icon.outerHTML=svg("check");
@@ -553,9 +765,11 @@ function flash(button,msg){
     if(cur&&oldIcon)cur.outerHTML=oldIcon;
     button.classList.remove("done");
     if(wasPrimary)button.classList.add("primary");
+    delete button.dataset.busy;
   },1300);
 }
-/* Globaler Tooltip – funktioniert auch in scrollbaren Leisten und bei Touch */
+
+/* ---------- Tooltip (auch in scrollbaren Leisten und bei Touch) ---------- */
 (function(){
   const tip=$("#tip");let hideTimer=null;
   function show(el){
@@ -581,7 +795,8 @@ function flash(button,msg){
   addEventListener("blur",hide);
 })();
 
-function showToast(text){const t=$("#toast");t.textContent=text;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),1700)}
+let toastTimer=null;
+function showToast(text){const t=$("#toast");t.textContent=text;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),1700)}
 
 /* ---------- Aktionen ---------- */
 function setEditButton(){
@@ -591,46 +806,130 @@ function setEditButton(){
   b.setAttribute("aria-label",b.dataset.tip);
   b.classList.toggle("active",editing);
 }
-$("#editToggle").onclick=()=>{editing=!editing;setEditButton();render()};
+$("#editToggle").onclick=()=>{
+  editing=!editing;if(!editing)sourceMode.clear();
+  setEditButton();render();
+  if(!editing&&dirty)showToast("Noch nicht gespeichert");
+};
 
 function addSignature(){
   data.signatures.push({id:"sig-"+Date.now(),title:"Neue Signatur",html:"<div><strong>Neue Signatur</strong></div><div>Text hier bearbeiten …</div>",contactActions:{waEnabled:false,phone:"",tgEnabled:false,tgUser:""}});
-  render();
+  markDirty();render();
+  const cards=$("#grid").querySelectorAll(".card");
+  cards[cards.length-1]?.scrollIntoView({behavior:"smooth",block:"center"});
 }
 function duplicateSig(index){
   const src=data.signatures[index];
-  data.signatures.splice(index+1,0,{id:src.id+"-"+Date.now(),title:src.title+" – Kopie",html:src.html,contactActions:{...src.contactActions}});
-  render();
+  data.signatures.splice(index+1,0,{id:"sig-"+Date.now(),title:src.title+" – Kopie",html:src.html,contactActions:{...src.contactActions}});
+  markDirty();render();
 }
-function deleteSig(index){if(confirm(`„${data.signatures[index].title}“ wirklich löschen?`)){data.signatures.splice(index,1);render()}}
+function moveSig(index,dir){
+  const a=data.signatures,j=index+dir;
+  if(j<0||j>=a.length)return;
+  [a[index],a[j]]=[a[j],a[index]];
+  markDirty();render();
+}
+function deleteSig(index){
+  const s=data.signatures[index];
+  if(confirm(`„${s.title}“ wirklich löschen?`)){
+    sourceMode.delete(s.id);data.signatures.splice(index,1);markDirty();render();
+  }
+}
 
+async function saveLocal(silent){
+  if(!data)return false;
+  data.updated=new Date().toISOString();
+  const w=await encryptData(data,currentPin);
+  if(!store.set(LOCAL_KEY,JSON.stringify(w))){showToast("Speichern auf dem Gerät fehlgeschlagen");return false}
+  clearDirty();
+  if(!silent){
+    setStatus(`Verschlüsselt <strong>auf diesem Gerät</strong> gespeichert (${fmt(data.updated)}). Für andere Geräte: exportieren und <strong>signatures.json</strong> auf GitHub ersetzen.`);
+    showToast("Auf Gerät gespeichert");
+  }
+  return true;
+}
+$("#saveLocal").onclick=()=>saveLocal(false);
+
+/* Export speichert immer auch lokal – sonst wäre die lokale Kopie älter als die exportierte Datei */
+$("#exportJson").onclick=async()=>{
+  if(!data)return;
+  await saveLocal(true);
+  const w=await encryptData(data,currentPin);
+  const blob=new Blob([JSON.stringify(w,null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=DATA_FILE;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  setStatus(`Gespeichert und <strong>signatures.json</strong> exportiert (${fmt(data.updated)}). Jetzt die Datei auf GitHub ersetzen, damit andere Geräte den Stand bekommen.`);
+  showToast("Gespeichert + exportiert");
+};
+
+function lock(force){
+  if(!data)return;
+  if(!force&&dirty&&!confirm("Es gibt ungespeicherte Änderungen. Trotzdem sperren und verwerfen?"))return;
+  currentPin="";data=null;editing=false;lastSel=null;sourceMode.clear();clearDirty();
+  closeModal();$("#grid").innerHTML="";$("#status").innerHTML="";
+  $("#pin").value="";$("#error").textContent=force?"Automatisch gesperrt.":"";
+  $("#app").classList.add("hidden");
+  $("#lockScreen").classList.remove("hidden");$("#pin").focus();
+  setEditButton();
+}
+$("#lockBtn").onclick=()=>lock(false);
+
+/* PIN ändern */
+$("#pinBtn").onclick=()=>{
+  openModal(`
+    <h3>PIN ändern</h3>
+    <label>Neue PIN</label><input id="newPin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="32">
+    <label>Neue PIN wiederholen</label><input id="newPin2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="32">
+    <div class="hint">Danach speichern und exportieren und <strong>signatures.json</strong> auf GitHub ersetzen. Auf anderen Geräten mit alter lokaler Kopie die lokale Kopie löschen.</div>
+    <div class="hint err" id="pinErr"></div>
+    <div class="modalactions"><button class="tbtn" data-close>Abbrechen</button><button class="tbtn primary" id="setPin">Übernehmen</button></div>`);
+  $("#setPin").onclick=async()=>{
+    const p1=$("#newPin").value.trim(),p2=$("#newPin2").value.trim();
+    if(p1.length<4){$("#pinErr").textContent="Mindestens 4 Zeichen.";return}
+    if(p1!==p2){$("#pinErr").textContent="Die beiden Eingaben stimmen nicht überein.";return}
+    currentPin=p1;closeModal();
+    await saveLocal(true);
+    setStatus(`PIN geändert und lokal gespeichert. Jetzt <strong>exportieren</strong> und signatures.json auf GitHub ersetzen – sonst öffnet der Server-Stand weiter nur mit der alten PIN.`);
+    showToast("PIN geändert");
+  };
+};
+
+$("#discardLocal").onclick=()=>{
+  if(!confirm("Lokale Kopie auf diesem Gerät löschen? Beim nächsten Entsperren wird signatures.json vom Server geladen."))return;
+  store.del(LOCAL_KEY);
+  markDirty();
+  setStatus("Lokale Kopie gelöscht. Die angezeigten Daten bleiben bis zum Sperren erhalten – mit <strong>Speichern</strong> legst du sie wieder lokal ab.");
+  showToast("Lokale Kopie gelöscht");
+};
+
+/* Tastatur: Strg/Cmd+S speichert, Esc schließt Dialoge */
+document.addEventListener("keydown",e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"&&data){e.preventDefault();saveLocal(false)}
+  else if(e.key==="Escape"&&$("#modalRoot").innerHTML)closeModal();
+});
+
+/* Warnung beim Schließen mit ungespeicherten Änderungen */
+addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
+
+/* Auto-Sperre nach Inaktivität (nur ohne ungespeicherte Änderungen) */
+["pointerdown","keydown","wheel","touchstart"].forEach(t=>addEventListener(t,()=>{lastActivity=Date.now()},{passive:true}));
+function checkAutolock(){if(data&&!dirty&&Date.now()-lastActivity>AUTOLOCK_MIN*60000)lock(true)}
+setInterval(checkAutolock,30000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkAutolock()});
+
+/* ---------- Init ---------- */
 $("#saveLocal").innerHTML=svg("save")+'<span class="lbl">Speichern</span>';
 $("#exportJson").innerHTML=svg("download")+'<span class="lbl">Export</span>';
 $("#lockBtn").innerHTML=svg("lock")+'<span class="lbl">Sperren</span>';
+$("#pinBtn").innerHTML=svg("key")+'<span class="lbl">PIN ändern</span>';
+$("#discardLocal").innerHTML=svg("deviceX")+'<span class="lbl">Lokale Kopie löschen</span>';
+$("#verBadge").textContent="V"+APP_VERSION;
+$("#lockVer").textContent=`${APP_NAME} · V${APP_VERSION}`;
+$("#footerVer").textContent=`${APP_NAME} · V${APP_VERSION}`;
+$("#autolockMin").textContent=AUTOLOCK_MIN;
+$("#feedbackLink").href=`mailto:cryptopower@outlook.de?subject=${encodeURIComponent(`Feedback: ${APP_NAME} V${APP_VERSION}`)}`;
 setEditButton();
-
-$("#saveLocal").onclick=async()=>{
-  data.updated=new Date().toISOString().slice(0,10);
-  const w=await encryptData(data,currentPin);
-  localStorage.setItem(LOCAL_KEY,JSON.stringify(w));
-  $("#status").innerHTML="Änderungen wurden <strong>verschlüsselt auf diesem Gerät</strong> gespeichert.";
-  showToast("Auf Gerät gespeichert");
-};
-$("#exportJson").onclick=async()=>{
-  data.updated=new Date().toISOString().slice(0,10);
-  const w=await encryptData(data,currentPin);
-  const blob=new Blob([JSON.stringify(w,null,2)],{type:"application/json"});
-  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="signatures.json";
-  document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-  showToast("JSON exportiert");
-};
-$("#lockBtn").onclick=()=>{
-  currentPin="";data=null;editing=false;
-  $("#pin").value="";$("#app").classList.add("hidden");
-  $("#lockScreen").classList.remove("hidden");$("#pin").focus();
-  setEditButton();
-};
 </script>
 </body>
 </html>
