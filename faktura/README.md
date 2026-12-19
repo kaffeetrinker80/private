@@ -3,7 +3,7 @@
 **Rechnungen & Angebote als einzelne HTML-Datei – offline, ohne Server, mit SEPA-QR.**
 
 Eine einzelne HTML-Datei zum Erstellen von Rechnungen und Angeboten. Kein Server, kein Build,
-keine Abhängigkeiten, keine Tracker – einfach `Faktura_1.7.0.html` im Browser öffnen.
+keine Abhängigkeiten, keine Tracker – einfach `Faktura_1.9.0.html` im Browser öffnen.
 Alle Daten bleiben auf dem eigenen Gerät bzw. im selbst gewählten Arbeitsordner.
 
 ## Funktionen
@@ -34,13 +34,16 @@ Alle Daten bleiben auf dem eigenen Gerät bzw. im selbst gewählten Arbeitsordne
   inklusive Summe der offenen Beträge
 - **Protokoll** aller Aktionen (angelegt, gesichert, gedruckt, Status geändert) mit Gerätekennung
 - **Automatische Entwurfssicherung** lokal und im Arbeitsordner – auch geräteübergreifend
+- **Eingangsrechnung anzeigen**: empfangene E-Rechnungen (XRechnung UBL/CII, ZUGFeRD/Factur-X als XML oder PDF)
+  lesbar darstellen – mit Rechenkontrolle, GiroCode zum Bezahlen, Druck/PDF und Ablage des Originals unter `Eingang/<Jahr>/`.
+  Die XML wird ohne Zusatzbibliothek direkt aus dem PDF gelesen
 - **Druck-/PDF-Layout** für A4 mit Faltmarken und Fensterumschlag-Adresszeile,
   sechs Farbschemata mit Vorschau und Abfrage vor jedem Druck: kräftig für den PDF-Versand
   oder druckfreundlich fürs Papier
 
 ## Erste Schritte
 
-1. `Faktura_1.7.0.html` herunterladen und im Browser öffnen (Chrome oder Edge empfohlen).
+1. `Faktura_1.9.0.html` herunterladen und im Browser öffnen (Chrome oder Edge empfohlen).
 2. Beim ersten Start öffnen sich die Einstellungen: Absender, Steuerangaben und Bankverbindung eintragen.
 3. Optional **Arbeitsordner wählen** (⚙ oder das Ordner-Feld oben rechts) – z.B. einen Ordner in OneDrive.
 4. Fertig. `💾 Sichern` legt das Dokument im Verlauf und im Arbeitsordner ab, `⎙ Drucken / PDF` erzeugt die Ausgabe.
@@ -59,6 +62,9 @@ Rechnungstool/
 │  │  ├─ Re_R2026-001_2026-06-14_Musterfirma.json
 │  │  └─ An_A2026-004_2026-07-02_Beispiel-GmbH.json
 │  └─ 2027/
+├─ Eingang/
+│  └─ 2026/
+│     └─ ER_2026-12-01_Lieferant_R-4711.pdf   empfangene E-Rechnungen im Original
 └─ System/
    ├─ index.json           Verlauf (Metadaten, Status) – jederzeit neu erzeugbar
    ├─ log.jsonl            Protokoll, zeilenweise angehängt
