@@ -1302,6 +1302,49 @@ body.doc-rechnung .only-rechnung{display:inline-flex;align-items:center}
 .erv-drop span{font-size:12.5px;color:var(--muted)}
 .erv-drop .erv-drop-note{font-size:11.5px;margin-top:6px}
 #erv-error{margin-bottom:12px}
+
+/* ─── v1.9.0: Startseite */
+#modal-start .modal-box{max-width:920px;width:min(96vw,920px)}
+#modal-start .modal-body{max-height:min(80vh,880px)}
+.st-hello{font-family:'Playfair Display',Georgia,serif;font-size:22px;color:var(--text);margin-bottom:14px;line-height:1.3}
+.st-hello b{color:var(--navy)}
+.st-hello span{display:block;font-family:'Barlow',sans-serif;font-size:14px;color:var(--muted);margin-top:2px}
+.st-folder{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:11px;margin-bottom:16px;border:1.5px solid}
+.st-folder .st-ftxt{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.st-folder .st-ftxt b{font-size:13.5px}
+.st-folder .st-ftxt span{font-size:12px;line-height:1.45}
+.st-folder code{font-family:'JetBrains Mono',monospace;font-size:11.5px}
+.st-folder .mbtn{flex:none}
+.st-dot{width:12px;height:12px;border-radius:50%;flex:none}
+.st-on{background:#EAF5EE;border-color:#BFE0CA;color:#24613A}.st-on .st-dot{background:#2F9E55}
+.st-warn{background:#FBF3E5;border-color:#EBCF9E;color:#7A5418}.st-warn .st-dot{background:#E0A13A}
+.st-off{background:#FBEAE7;border-color:#EDC0B8;color:#9C3324}.st-off .st-dot{background:#D2533F}
+.st-local{background:var(--offwh);border-color:var(--border);color:var(--muted)}.st-local .st-dot{background:#9AA3AB}
+.st-pulse{animation:reconPulse 1.4s infinite alternate}
+.st-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:16px}
+.st-actions .st-draft{grid-column:1/-1;border-color:var(--navy)}
+.st-draft.st-unsaved{border-color:var(--amber2);background:#FFFBF4}
+.st-warnline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--amber2)!important;font-weight:600}
+.st-mini{border:1px solid var(--amber2);background:white;color:var(--amber2);border-radius:6px;font:inherit;font-size:11.5px;
+  font-weight:600;padding:2px 8px;cursor:pointer}
+.st-mini:hover{background:var(--amber2);color:white}
+.st-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:18px}
+.st-stat{display:flex;flex-direction:column;gap:2px;text-align:left;padding:11px 14px;border-radius:10px;border:1px solid var(--border);
+  background:var(--offwh);font:inherit;cursor:pointer;transition:.15s}
+.st-stat:hover:not(:disabled){border-color:var(--navy);background:white}
+.st-stat:disabled{cursor:default}
+.st-stat-l{font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.st-stat-v{font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:600;color:var(--text)}
+.st-stat-s{font-size:11.5px;color:var(--muted)}
+.st-stat.st-alert{border-color:#EDC0B8;background:#FBEAE7}.st-alert .st-stat-s{color:#9C3324}
+.st-lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px}
+.st-row{display:grid;grid-template-columns:auto 1fr auto auto;gap:12px;align-items:center;padding:8px 10px;border-radius:8px;
+  cursor:pointer;font-size:13px;border-bottom:1px solid var(--offwh2)}
+.st-row:hover{background:var(--row-hover)}
+.st-nr{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted)}
+.st-cust{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.st-sum{font-family:'JetBrains Mono',monospace;font-size:12.5px;text-align:right}
+@media (max-width:600px){.st-folder{flex-wrap:wrap}.st-lists{grid-template-columns:1fr}}
 </style>
 </head>
 <body data-theme="anthrazit" data-print-mode="eco" class="tax-klein">
@@ -1313,6 +1356,7 @@ body.doc-rechnung .only-rechnung{display:inline-flex;align-items:center}
   <!-- Zeile 1: Programm -->
   <div class="tb-row">
     <div class="tb-group">
+      <button class="tbtn tbtn-ghost" onclick="openStart()" title="Startseite: Übersicht und Ordnerstatus">🏠 Start</button>
       <div class="drop-wrap">
         <button class="tbtn tbtn-ghost account-btn" id="account-btn" onclick="toggleDrop('account-menu')" title="Profil und Arbeitsordner">
           <span class="sync-dot" id="sync-dot"></span><span class="sr-only" id="sync-label">Lokal</span>
@@ -1813,6 +1857,17 @@ body.doc-rechnung .only-rechnung{display:inline-flex;align-items:center}
       <button class="mbtn mbtn-primary erv-needs-inv" onclick="ervPrint()">⎙ Drucken / PDF</button>
       <button class="mbtn mbtn-ghost" onclick="closeModal('modal-erviewer')">Schließen</button>
     </div>
+  </div>
+</div>
+
+<!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ MODAL: Startseite -->
+<div class="modal-overlay" id="modal-start">
+  <div class="modal-box">
+    <div class="modal-title">
+      <span>Faktura <span class="modal-sub">Übersicht</span></span>
+      <button class="modal-close" onclick="closeStart()" title="Zum offenen Dokument">×</button>
+    </div>
+    <div class="modal-body" id="start-content"></div>
   </div>
 </div>
 
@@ -3151,7 +3206,7 @@ module.exports = QRCode;
 // Alle personenbezogenen Daten liegen ausschließlich im Profil (localStorage bzw.
 // Arbeitsordner) – im Quelltext steht nichts Privates.
 
-const APP_VERSION = '1.9.0';
+const APP_VERSION = '1.9.1';
 const FOLDER_DEFAULT = 'Rechnungstool';
 
 const LS = {
@@ -4297,9 +4352,9 @@ function applyState(s) {
   paginate();
 }
 
-function newDocument() {
+function newDocument(skipConfirm) {
   const label = docType === 'angebot' ? 'Angebot' : 'Rechnung';
-  if (!confirm(`Neue(s) ${label} starten?\n(Der aktuelle Entwurf wird zurückgesetzt – bereits gesicherte Dokumente bleiben im Verlauf.)`)) return;
+  if (!skipConfirm && !confirm(`Neue(s) ${label} starten?\n(Der aktuelle Entwurf wird zurückgesetzt – bereits gesicherte Dokumente bleiben im Verlauf.)`)) return;
   autosavePaused = true;
   currentDocId = null;
   currentM = {};
@@ -4790,6 +4845,7 @@ const Sync = {
     const rb = document.getElementById('reconnect-btn');
     if (rb) rb.style.display = (Sync.supported && Sync.root && !Sync.connected) ? 'inline-flex' : 'none';
     renderProfileMenu();
+    if (document.getElementById('modal-start')?.classList.contains('open')) renderStart();
     const info = document.getElementById('set-sync-info');
     if (info) {
       info.innerHTML = !Sync.supported
@@ -6472,6 +6528,192 @@ const ERV_PRINT_CSS = `
   document.head.appendChild(st);
 })();
 
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ STARTSEITE
+// Beim Öffnen: Ordnerstatus, Übersicht und „Was möchtest du tun?“ statt direkt im letzten Dokument.
+// Der Entwurf wird im Hintergrund trotzdem wiederhergestellt – es geht nichts verloren.
+
+function startDraftInfo() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(LS.autosave) || 'null'); } catch {}
+  const s = saved && (saved.state || saved);
+  if (!s || typeof s !== 'object') return null;
+  const strip = h => String(h || '').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
+  const empty = !String(s.kunde || '').trim() && !String(s.betreff || '').trim() &&
+    !(s.rows || []).some(r => strip(r.desc) || r.betrag || r.stunden || r.satz || r.img);
+  if (empty) return null;
+  const key = x => JSON.stringify([x.nr, x.date, x.kunde, x.betreff, x.docType, x.rows, x.totals && x.totals.gross]);
+  let stored = null;
+  if (s.id) { try { stored = JSON.parse(localStorage.getItem(LS.doc + s.id) || 'null'); } catch {} }
+  return {
+    state: s, savedAt: saved.savedAt, device: saved.device,
+    unsaved: !s.id || !stored || key(stored) !== key(s),
+    kunde: String(s.kunde || '').split('\n')[0].trim()
+  };
+}
+
+function startGreeting() {
+  const h = new Date().getHours();
+  return h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend';
+}
+
+function startFolderHtml() {
+  if (!Sync.supported) {
+    return `<div class="st-folder st-local"><span class="st-dot"></span><div class="st-ftxt"><b>Nur lokal</b>
+      <span>Dieser Browser kann keinen Arbeitsordner anbinden (nur Chrome/Edge am Desktop). Daten liegen nur hier im Browser.</span></div></div>`;
+  }
+  if (Sync.connected) {
+    return `<div class="st-folder st-on"><span class="st-dot"></span><div class="st-ftxt"><b>Arbeitsordner verbunden</b>
+      <span><code>${escHtml(Sync.root?.name || '')}</code> · Profile, Dokumente und Entwurf sind abgeglichen.</span></div>
+      <button class="mbtn mbtn-ghost" onclick="startSync()">⟳ Abgleichen</button></div>`;
+  }
+  if (Sync.root) {
+    return `<div class="st-folder st-warn"><span class="st-dot"></span><div class="st-ftxt"><b>Ordner nicht freigegeben</b>
+      <span><code>${escHtml(Sync.root.name || '')}</code> ist gemerkt, der Browser braucht aber noch deine Freigabe. Bis dahin arbeitest du nur lokal.</span></div>
+      <button class="mbtn mbtn-primary st-pulse" onclick="startConnect()">🔓 Ordner freigeben</button></div>`;
+  }
+  return `<div class="st-folder st-off"><span class="st-dot"></span><div class="st-ftxt"><b>Kein Arbeitsordner verbunden</b>
+    <span>Ohne Ordner bleibt alles nur in diesem Browser. Wähle deinen Projektordner, z.B. in OneDrive.</span></div>
+    <button class="mbtn mbtn-primary" onclick="startConnect()">📁 Ordner wählen</button></div>`;
+}
+
+function renderStart() {
+  const box = document.getElementById('start-content');
+  if (!box) return;
+  const prof = P();
+  const mine = indexData.filter(e => e.profileId === store.activeId);
+  const year = String(new Date().getFullYear());
+  const today = new Date(new Date().toDateString());
+  const ageDays = d => d ? Math.round((today - new Date(d + 'T00:00:00')) / 86400000) : 0;
+
+  const openInv = mine.filter(e => e.docType === 'rechnung' && e.status === 'gestellt');
+  const openOff = mine.filter(e => e.docType === 'angebot' && e.status === 'versendet');
+  const drafts  = mine.filter(e => (e.status || 'entwurf') === 'entwurf');
+  const paidYr  = mine.filter(e => e.docType === 'rechnung' && ['bezahlt', 'gebucht'].includes(e.status) && String(e.year) === year);
+  const sum = arr => arr.reduce((s, e) => s + (e.total || 0), 0);
+  const oldest = openInv.reduce((m, e) => Math.max(m, ageDays(e.date)), 0);
+
+  const draft = startDraftInfo();
+  const draftCard = draft ? `
+    <div class="choice-card st-draft${draft.unsaved ? ' st-unsaved' : ''}" onclick="closeStart()">
+      <span class="choice-icon">↺</span>
+      <span class="choice-txt"><b>Weiterarbeiten: ${escHtml(draft.state.docType === 'angebot' ? 'Angebot' : 'Rechnung')} ${escHtml(draft.state.nr || '')}</b>
+        <span>${escHtml(draft.kunde || 'ohne Empfänger')} · ${fmtEur(draft.state.totals?.gross || 0)}${draft.savedAt ? ' · zuletzt ' + escHtml(fmtTs(draft.savedAt)) : ''}${draft.device && draft.device !== deviceName() ? ' auf ' + escHtml(draft.device) : ''}</span>
+        ${draft.unsaved ? `<span class="st-warnline">⚠ Noch nicht gesichert
+          <button class="st-mini" onclick="event.stopPropagation();startSaveDraft()">💾 Jetzt sichern</button></span>` : ''}</span>
+    </div>` : '';
+
+  const recent = [...mine].sort((a, b) => Date.parse(b.updatedAt || 0) - Date.parse(a.updatedAt || 0)).slice(0, 6);
+  const recentHtml = recent.length ? recent.map(e => `
+      <div class="st-row" onclick="startOpen('${e.id}')">
+        <span class="st-nr">${escHtml(e.nr || '–')}</span>
+        <span class="st-cust">${escHtml(e.kunde || 'Ohne Empfänger')}<span class="hist-sub">${escHtml(formatDate(e.date))}${e.betreff ? ' · ' + escHtml(e.betreff) : ''}</span></span>
+        <span><span class="badge badge-${e.status || 'entwurf'}">${STATUS[e.status] || 'Entwurf'}</span></span>
+        <span class="st-sum">${fmtEur(e.total || 0)}</span>
+      </div>`).join('')
+    : '<div class="empty-state">Noch keine gesicherten Dokumente.</div>';
+
+  const openList = openInv.length ? [...openInv].sort((a, b) => String(a.date).localeCompare(String(b.date))).slice(0, 5).map(e => {
+      const d = ageDays(e.date);
+      return `<div class="st-row" onclick="startOpen('${e.id}')">
+        <span class="st-nr">${escHtml(e.nr || '–')}</span>
+        <span class="st-cust">${escHtml(e.kunde || 'Ohne Empfänger')}<span class="hist-sub">gestellt ${escHtml(formatDate(e.date))} · vor ${d} Tag${d === 1 ? '' : 'en'}</span></span>
+        <span></span><span class="st-sum">${fmtEur(e.total || 0)}</span></div>`;
+    }).join('') : '';
+
+  const stat = (label, value, sub, onclick, cls = '') => `
+    <button class="st-stat ${cls}" ${onclick ? `onclick="${onclick}"` : 'disabled'}>
+      <span class="st-stat-l">${label}</span><span class="st-stat-v">${value}</span><span class="st-stat-s">${sub}</span></button>`;
+
+  box.innerHTML = `
+    <div class="st-hello">${startGreeting()}${prof?.label ? ', <b>' + escHtml(prof.label) + '</b>' : ''}.
+      <span>Was möchtest du heute tun?</span></div>
+    ${startFolderHtml()}
+    <div class="st-actions">
+      ${draftCard}
+      <button class="choice-card" onclick="startNew('rechnung')"><span class="choice-icon">＋</span>
+        <span class="choice-txt"><b>Neue Rechnung</b><span>Leeres Dokument mit der nächsten Nummer</span></span></button>
+      <button class="choice-card" onclick="startNew('angebot')"><span class="choice-icon">＋</span>
+        <span class="choice-txt"><b>Neues Angebot</b><span>Eigener Nummernkreis, eigenes Farbschema</span></span></button>
+      <button class="choice-card" onclick="closeStart();openErViewer()"><span class="choice-icon">📥</span>
+        <span class="choice-txt"><b>Eingangsrechnung anzeigen</b><span>XRechnung oder ZUGFeRD öffnen und ablegen</span></span></button>
+      <button class="choice-card" onclick="closeStart();openAdmin('dokumente')"><span class="choice-icon">🗂</span>
+        <span class="choice-txt"><b>Verwaltung</b><span>Alle Dokumente, Status und Kunden</span></span></button>
+    </div>
+    <div class="st-stats">
+      ${stat('Offene Rechnungen', fmtEur(sum(openInv)), openInv.length ? `${openInv.length} Stück${oldest > 0 ? ` · älteste ${oldest} Tage` : ''}` : 'alles bezahlt', openInv.length ? "startFilter('gestellt')" : '', oldest > 30 ? 'st-alert' : '')}
+      ${stat('Offene Angebote', fmtEur(sum(openOff)), openOff.length ? `${openOff.length} versendet` : 'keine', openOff.length ? "startFilter('versendet')" : '')}
+      ${stat('Gesicherte Entwürfe', String(drafts.length), drafts.length ? 'noch nicht gestellt' : 'keine', drafts.length ? "startFilter('entwurf')" : '')}
+      ${stat('Bezahlt ' + year, fmtEur(sum(paidYr)), `${paidYr.length} Rechnung${paidYr.length === 1 ? '' : 'en'}`, paidYr.length ? "startFilter('bezahlt')" : '')}
+    </div>
+    <div class="st-lists">
+      ${openList ? `<div><div class="set-title">Offene Rechnungen</div>${openList}</div>` : ''}
+      <div><div class="set-title">Zuletzt bearbeitet</div>${recentHtml}</div>
+    </div>`;
+}
+
+function openStart() {
+  renderStart();
+  openModal('modal-start');
+}
+function closeStart() { closeModal('modal-start'); }
+
+async function startConnect() {
+  await Sync.verify();                 // Freigabe bzw. Ordnerwahl – braucht den Klick
+  renderStart();
+}
+async function startSync() {
+  await Sync.syncNow();
+  renderStart();
+}
+async function startSaveDraft() {
+  closeStart();
+  await saveDocument();
+  openStart();
+}
+
+function startNew(type) {
+  const d = startDraftInfo();
+  if (d && d.unsaved && !confirm(`Der Entwurf ${d.state.nr || ''} (${d.kunde || 'ohne Empfänger'}) ist noch nicht gesichert und wird verworfen.\n\nTrotzdem neu beginnen?`)) return;
+  setDocType(type);
+  newDocument(true);
+  closeStart();
+  toast(type === 'angebot' ? 'Neues Angebot' : 'Neue Rechnung');
+}
+
+async function startOpen(id) {
+  const d = startDraftInfo();
+  if (d && d.unsaved && d.state.id !== id &&
+      !confirm(`Der Entwurf ${d.state.nr || ''} (${d.kunde || 'ohne Empfänger'}) ist noch nicht gesichert und wird ersetzt.\n\nTrotzdem öffnen?`)) return;
+  closeStart();
+  await openDocument(id);
+}
+
+async function startFilter(status) {
+  closeStart();
+  await openAdmin('dokumente');
+  const st = document.getElementById('hist-status');
+  if (st) { st.value = status; renderHistory(); }
+}
+
+// ─── Ordnerverbindung laufend prüfen: beim Zurückkehren ins Fenster und alle 5 Minuten
+async function checkFolderConnection() {
+  if (!Sync.supported || !Sync.root || Sync.busy) return;
+  let ok = false;
+  try {
+    ok = (await Sync.root.queryPermission({ mode: 'readwrite' })) === 'granted';
+    if (ok) await Sync.root.getDirectoryHandle('System');      // Ordner noch erreichbar (z.B. OneDrive offline)?
+  } catch { ok = false; }
+  if (ok && !Sync.connected) await Sync.connect(Sync.root);
+  else if (!ok && Sync.connected) {
+    Sync.connected = false;
+    Sync.setStatus('warn', 'Freigeben');
+    toast('Arbeitsordner nicht mehr erreichbar – bitte freigeben.');
+  }
+  if (document.getElementById('modal-start')?.classList.contains('open')) renderStart();
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkFolderConnection(); });
+setInterval(checkFolderConnection, 5 * 60 * 1000);
+
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ HELFER
 function fmtEur(v) {
   const n = parseFloat(v) || 0;
@@ -6584,9 +6826,12 @@ function markEmptyRowsForPrint() {
   document.getElementById('invoice').addEventListener('input', scheduleLayout);
   window.addEventListener('resize', scheduleLayout);
   setTimeout(paginate, 60);
+  const maybeNew = firstRun && storePristine();
+  if (!maybeNew) openStart();                      // Startseite sofort, Ordnerstatus folgt
   Sync.init().then(() => {
     // Neues Gerät: noch kein Profil, kein gemerkter Ordner → einmal nach dem Projektordner fragen
-    if (firstRun && storePristine() && !Sync.connected && !Sync.root) setTimeout(openWelcome, 300);
+    if (maybeNew && !Sync.connected && !Sync.root) setTimeout(openWelcome, 300);
+    else openStart();
   });
 })();
 
