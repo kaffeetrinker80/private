@@ -1287,6 +1287,21 @@ body.doc-rechnung .only-rechnung{display:inline-flex;align-items:center}
 #modal-welcome .modal-box{max-width:500px;width:min(96vw,500px)}
 .welcome-text{font-size:13px;line-height:1.6;color:var(--text);margin-bottom:16px}
 .welcome-text code{font-family:'JetBrains Mono',monospace;font-size:11.5px;background:var(--offwh2);padding:1px 5px;border-radius:4px}
+
+/* ─── v1.9.0: Eingangsrechnung anzeigen */
+#modal-erviewer .modal-box{max-width:1000px;width:min(96vw,1000px)}
+#modal-erviewer .modal-body{max-height:min(76vh,860px)}
+#modal-erviewer .modal-actions{flex-wrap:wrap}
+#modal-erviewer .erv-left{margin-right:auto}
+#modal-erviewer .er-check:not(.ok):not(.warn):not(.err){color:var(--muted)}
+.erv-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center;
+  border:2px dashed var(--border);border-radius:12px;padding:46px 20px;cursor:pointer;transition:.15s;background:var(--offwh)}
+.erv-drop:hover,.erv-drop.over{border-color:var(--navy);background:var(--row-hover)}
+.erv-drop-icon{font-size:34px;line-height:1}
+.erv-drop b{font-size:14.5px;color:var(--text)}
+.erv-drop span{font-size:12.5px;color:var(--muted)}
+.erv-drop .erv-drop-note{font-size:11.5px;margin-top:6px}
+#erv-error{margin-bottom:12px}
 </style>
 </head>
 <body data-theme="anthrazit" data-print-mode="eco" class="tax-klein">
@@ -1307,6 +1322,7 @@ body.doc-rechnung .only-rechnung{display:inline-flex;align-items:center}
       </div>
       <button class="tbtn" id="reconnect-btn" onclick="Sync.verify()" title="Gespeicherten Arbeitsordner wieder freigeben">🔓 Ordner freigeben</button>
       <button class="tbtn tbtn-ghost" onclick="openAdmin('dokumente')" title="Dokumente und Kunden verwalten">🗂 Verwaltung</button>
+      <button class="tbtn tbtn-ghost" onclick="openErViewer()" title="Empfangene E-Rechnung anzeigen – XRechnung oder ZUGFeRD, als XML oder PDF">📥 Eingangsrechnung</button>
     </div>
 
     <div class="tb-spacer"></div>
@@ -1766,6 +1782,36 @@ body.doc-rechnung .only-rechnung{display:inline-flex;align-items:center}
     <div class="modal-actions">
       <button class="mbtn mbtn-ghost" onclick="closeModal('modal-erechnung')">Abbrechen</button>
       <button class="mbtn mbtn-primary" id="er-create" onclick="createERechnung()">⬇ XML erzeugen</button>
+    </div>
+  </div>
+</div>
+
+<!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ MODAL: E-Rechnung anzeigen (Eingang) -->
+<div class="modal-overlay" id="modal-erviewer">
+  <div class="modal-box" ondragover="ervDragOver(event)" ondrop="ervDropFile(event)">
+    <div class="modal-title">
+      <span>Eingangsrechnung anzeigen
+        <span class="modal-sub" id="erv-sub">XRechnung oder ZUGFeRD – als XML oder PDF</span></span>
+      <button class="modal-close" onclick="closeModal('modal-erviewer')">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="file" id="erv-file" accept=".xml,.pdf,application/xml,text/xml,application/pdf" style="display:none" onchange="ervFileChosen(event)">
+      <div id="erv-error" style="display:none"></div>
+      <div class="erv-drop" id="erv-drop" onclick="ervPick()" ondragleave="ervDragLeave()">
+        <span class="erv-drop-icon">📥</span>
+        <b>E-Rechnung hierher ziehen oder klicken</b>
+        <span>XRechnung (UBL oder CII) als XML · ZUGFeRD / Factur-X als PDF oder XML</span>
+        <span class="erv-drop-note">Die Datei wird nur hier im Browser gelesen und nirgends hochgeladen.</span>
+      </div>
+      <div class="er-checks" id="erv-checks"></div>
+      <div id="erv-view"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="mbtn mbtn-ghost erv-needs-inv erv-left" onclick="ervReset()">📂 Andere Datei</button>
+      <button class="mbtn mbtn-ghost erv-needs-inv" id="erv-xml-btn" onclick="ervDownloadXml()" title="Die im PDF eingebettete XML als eigene Datei speichern">⬇ XML</button>
+      <button class="mbtn mbtn-ghost erv-needs-inv" id="erv-save-btn" onclick="ervSaveToFolder()" title="Originaldatei unverändert unter Eingang/&lt;Jahr&gt;/ im Arbeitsordner ablegen">📁 Im Arbeitsordner ablegen</button>
+      <button class="mbtn mbtn-primary erv-needs-inv" onclick="ervPrint()">⎙ Drucken / PDF</button>
+      <button class="mbtn mbtn-ghost" onclick="closeModal('modal-erviewer')">Schließen</button>
     </div>
   </div>
 </div>
@@ -3105,7 +3151,7 @@ module.exports = QRCode;
 // Alle personenbezogenen Daten liegen ausschließlich im Profil (localStorage bzw.
 // Arbeitsordner) – im Quelltext steht nichts Privates.
 
-const APP_VERSION = '1.8.1';
+const APP_VERSION = '1.9.0';
 const FOLDER_DEFAULT = 'Rechnungstool';
 
 const LS = {
@@ -5604,6 +5650,827 @@ async function createERechnung() {
   logEvent('e-rechnung', `${d.nr} · ${fmtEur(erTotals(d).gross)} · ${name}`);
   toast(Sync.connected ? 'E-Rechnung erzeugt und im Arbeitsordner abgelegt.' : 'E-Rechnung (XML) heruntergeladen.');
 }
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ E-RECHNUNG ANZEIGEN (EINGANG)
+// Liest empfangene E-Rechnungen – XRechnung oder ZUGFeRD/Factur-X, Syntax CII oder UBL,
+// als XML-Datei oder als ZUGFeRD-PDF mit eingebetteter XML – und zeigt sie lesbar an.
+// Reine Anzeige: keine Prüfung nach KoSIT, nur ein paar Rechenkontrollen.
+// Ohne externe Bibliotheken: die XML wird direkt aus den PDF-Streams gelesen.
+
+let ervCurrent = null;   // { inv, xml, fromPdf, file: { name, bytes, type } }
+
+const ERV_TYPES = {
+  '380': 'Rechnung', '381': 'Gutschrift / Rechnungskorrektur', '383': 'Belastungsanzeige',
+  '384': 'Korrigierte Rechnung', '386': 'Vorauszahlungsrechnung', '389': 'Gutschrift (Selbstfakturierung)',
+  '326': 'Teilrechnung', '875': 'Teilrechnung (Bau)', '876': 'Teilschlussrechnung (Bau)', '877': 'Schlussrechnung (Bau)'
+};
+const ERV_UNITS = {
+  C62: 'Stk.', H87: 'Stk.', XPP: 'Stk.', EA: 'Stk.', HUR: 'Std.', MIN: 'Min.', DAY: 'Tag(e)', WEE: 'Woche(n)',
+  MON: 'Monat(e)', ANN: 'Jahr(e)', KGM: 'kg', GRM: 'g', TNE: 't', MTR: 'm', KMT: 'km', MTK: 'm²', MTQ: 'm³',
+  LTR: 'l', MLT: 'ml', LS: 'pausch.', SET: 'Set', P1: '%', KWH: 'kWh', XBX: 'Karton', XPK: 'Pack', PR: 'Paar'
+};
+const ERV_VATCAT = {
+  S: 'Normalsatz', Z: 'Nullsatz', E: 'steuerbefreit', AE: 'Reverse Charge', K: 'innergemeinschaftlich',
+  G: 'Ausfuhr', O: 'nicht steuerbar', L: 'IGIC (Kanaren)', M: 'IPSI (Ceuta/Melilla)'
+};
+const ERV_PAYMEANS = {
+  '1': 'nicht festgelegt', '10': 'Bar', '20': 'Scheck', '30': 'Überweisung', '31': 'Überweisung',
+  '42': 'Überweisung auf Bankkonto', '48': 'Kartenzahlung', '49': 'Lastschrift', '54': 'Kreditkarte',
+  '55': 'Debitkarte', '57': 'Dauerauftrag', '58': 'SEPA-Überweisung', '59': 'SEPA-Lastschrift',
+  '68': 'Online-Zahlung', '97': 'Verrechnung', 'ZZZ': 'sonstige'
+};
+
+// ─── XML-Helfer: Pfade über localName, damit Namensraum-Präfixe egal sind
+function ervKids(node, name) { return node ? [...node.children].filter(c => c.localName === name) : []; }
+function ervAll(node, path) {
+  let cur = node ? [node] : [];
+  for (const p of path.split('/')) cur = cur.flatMap(n => ervKids(n, p));
+  return cur;
+}
+function ervOne(node, path) { return path ? (ervAll(node, path)[0] || null) : node; }
+function ervT(node, path) { const n = ervOne(node, path); return n ? n.textContent.trim() : ''; }
+function ervN(node, path) {
+  const t = ervT(node, path);
+  if (t === '') return null;
+  const v = parseFloat(t);
+  return isNaN(v) ? null : v;
+}
+function ervAttr(node, path, attr) { const n = ervOne(node, path); return n ? (n.getAttribute(attr) || '') : ''; }
+function ervDate(s) {
+  s = String(s || '').trim();
+  if (/^\d{8}$/.test(s)) return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
+  const m = s.match(/^(\d{4}-\d{2}-\d{2})/);
+  return m ? m[1] : s;
+}
+function ervTexts(node, path) { return ervAll(node, path).map(n => n.textContent.trim()).filter(Boolean); }
+
+// ─── CII (ZUGFeRD / Factur-X / XRechnung-CII)
+function ervParseCii(root) {
+  const doc = ervOne(root, 'ExchangedDocument');
+  const tx  = ervOne(root, 'SupplyChainTradeTransaction');
+  const ag  = ervOne(tx, 'ApplicableHeaderTradeAgreement');
+  const dl  = ervOne(tx, 'ApplicableHeaderTradeDelivery');
+  const st  = ervOne(tx, 'ApplicableHeaderTradeSettlement');
+  const cur = ervT(st, 'InvoiceCurrencyCode') || 'EUR';
+
+  const party = p => {
+    if (!p) return null;
+    const reg = scheme => ervAll(p, 'SpecifiedTaxRegistration')
+      .filter(r => ervAttr(r, 'ID', 'schemeID') === scheme).map(r => ervT(r, 'ID'))[0] || '';
+    const a = ervOne(p, 'PostalTradeAddress');
+    return {
+      name: ervT(p, 'Name'),
+      trade: ervT(p, 'SpecifiedLegalOrganization/TradingBusinessName'),
+      legalId: ervT(p, 'SpecifiedLegalOrganization/ID'),
+      street: ervT(a, 'LineOne'),
+      street2: [ervT(a, 'LineTwo'), ervT(a, 'LineThree')].filter(Boolean).join(', '),
+      zip: ervT(a, 'PostcodeCode'), city: ervT(a, 'CityName'), country: ervT(a, 'CountryID'),
+      vatId: reg('VA'), taxNo: reg('FC'),
+      endpoint: ervT(p, 'URIUniversalCommunication/URIID'),
+      contact: ervT(p, 'DefinedTradeContact/PersonName') || ervT(p, 'DefinedTradeContact/DepartmentName'),
+      phone: ervT(p, 'DefinedTradeContact/TelephoneUniversalCommunication/CompleteNumber'),
+      mail: ervT(p, 'DefinedTradeContact/EmailURIUniversalCommunication/URIID')
+    };
+  };
+  const pickAmount = (node, path) => {         // TaxTotalAmount kann zweimal vorkommen (Rechnungs-/Buchungswährung)
+    const all = ervAll(node, path);
+    const hit = all.find(n => (n.getAttribute('currencyID') || cur) === cur) || all[0];
+    return hit ? parseFloat(hit.textContent) : null;
+  };
+  const sum = ervOne(st, 'SpecifiedTradeSettlementHeaderMonetarySummation');
+
+  return {
+    syntax: 'CII',
+    profile: ervT(root, 'ExchangedDocumentContext/GuidelineSpecifiedDocumentContextParameter/ID'),
+    number: ervT(doc, 'ID'),
+    type: ervT(doc, 'TypeCode') || '380',
+    issue: ervDate(ervT(doc, 'IssueDateTime/DateTimeString')),
+    due: ervDate(ervAll(st, 'SpecifiedTradePaymentTerms').map(t => ervT(t, 'DueDateDateTime/DateTimeString')).find(Boolean) || ''),
+    currency: cur,
+    buyerRef: ervT(ag, 'BuyerReference'),
+    orderRef: ervT(ag, 'BuyerOrderReferencedDocument/IssuerAssignedID'),
+    contractRef: ervT(ag, 'ContractReferencedDocument/IssuerAssignedID'),
+    projectRef: [ervT(ag, 'SpecifiedProcuringProject/ID'), ervT(ag, 'SpecifiedProcuringProject/Name')].filter(Boolean).join(' – '),
+    precRef: ervAll(st, 'InvoiceReferencedDocument').map(r => ({
+      id: ervT(r, 'IssuerAssignedID'), date: ervDate(ervT(r, 'FormattedIssueDateTime/DateTimeString')) })).filter(r => r.id),
+    notes: ervAll(doc, 'IncludedNote').map(n => ({ subject: ervT(n, 'SubjectCode'), text: ervT(n, 'Content') })).filter(n => n.text),
+    seller: party(ervOne(ag, 'SellerTradeParty')),
+    buyer: party(ervOne(ag, 'BuyerTradeParty')),
+    delivery: {
+      date: ervDate(ervT(dl, 'ActualDeliverySupplyChainEvent/OccurrenceDateTime/DateTimeString')),
+      from: ervDate(ervT(st, 'BillingSpecifiedPeriod/StartDateTime/DateTimeString')),
+      to: ervDate(ervT(st, 'BillingSpecifiedPeriod/EndDateTime/DateTimeString')),
+      ship: party(ervOne(dl, 'ShipToTradeParty'))
+    },
+    payments: ervAll(st, 'SpecifiedTradeSettlementPaymentMeans').map(m => ({
+      code: ervT(m, 'TypeCode'), info: ervT(m, 'Information'),
+      iban: ervT(m, 'PayeePartyCreditorFinancialAccount/IBANID') || ervT(m, 'PayeePartyCreditorFinancialAccount/ProprietaryID'),
+      accName: ervT(m, 'PayeePartyCreditorFinancialAccount/AccountName'),
+      bic: ervT(m, 'PayeeSpecifiedCreditorFinancialInstitution/BICID'),
+      debitIban: ervT(m, 'PayerPartyDebtorFinancialAccount/IBANID'),
+      card: ervT(m, 'ApplicableTradeSettlementFinancialCard/ID')
+    })),
+    terms: ervAll(st, 'SpecifiedTradePaymentTerms').map(t => ({
+      text: ervT(t, 'Description'), due: ervDate(ervT(t, 'DueDateDateTime/DateTimeString')),
+      mandate: ervT(t, 'DirectDebitMandateID') })).filter(t => t.text || t.due || t.mandate),
+    remittance: ervT(st, 'PaymentReference'),
+    creditorId: ervT(st, 'CreditorReferenceID'),
+    lines: ervAll(tx, 'IncludedSupplyChainTradeLineItem').map(li => {
+      const q  = ervOne(li, 'SpecifiedLineTradeDelivery/BilledQuantity');
+      const pr = ervOne(li, 'SpecifiedLineTradeAgreement/NetPriceProductTradePrice');
+      const ls = ervOne(li, 'SpecifiedLineTradeSettlement');
+      return {
+        id: ervT(li, 'AssociatedDocumentLineDocument/LineID'),
+        note: ervTexts(li, 'AssociatedDocumentLineDocument/IncludedNote/Content').join('\n'),
+        name: ervT(li, 'SpecifiedTradeProduct/Name'),
+        desc: ervT(li, 'SpecifiedTradeProduct/Description'),
+        sku: ervT(li, 'SpecifiedTradeProduct/SellerAssignedID'),
+        qty: ervN(q), unit: ervAttr(q, '', 'unitCode'),
+        price: ervN(pr, 'ChargeAmount'), baseQty: ervN(pr, 'BasisQuantity'),
+        net: ervN(ls, 'SpecifiedTradeSettlementLineMonetarySummation/LineTotalAmount'),
+        cat: ervT(ls, 'ApplicableTradeTax/CategoryCode'), rate: ervN(ls, 'ApplicableTradeTax/RateApplicablePercent'),
+        from: ervDate(ervT(ls, 'BillingSpecifiedPeriod/StartDateTime/DateTimeString')),
+        to: ervDate(ervT(ls, 'BillingSpecifiedPeriod/EndDateTime/DateTimeString'))
+      };
+    }),
+    allowances: ervAll(st, 'SpecifiedTradeAllowanceCharge').map(a => ({
+      charge: ervT(a, 'ChargeIndicator/Indicator') === 'true',
+      amount: ervN(a, 'ActualAmount'), reason: ervT(a, 'Reason') || ervT(a, 'ReasonCode'),
+      cat: ervT(a, 'CategoryTradeTax/CategoryCode'), rate: ervN(a, 'CategoryTradeTax/RateApplicablePercent')
+    })),
+    vat: ervAll(st, 'ApplicableTradeTax').map(t => ({
+      cat: ervT(t, 'CategoryCode'), rate: ervN(t, 'RateApplicablePercent'),
+      base: ervN(t, 'BasisAmount'), tax: ervN(t, 'CalculatedAmount'),
+      reason: ervT(t, 'ExemptionReason') || ervT(t, 'ExemptionReasonCode')
+    })),
+    totals: {
+      lines: ervN(sum, 'LineTotalAmount'), allow: ervN(sum, 'AllowanceTotalAmount'), charge: ervN(sum, 'ChargeTotalAmount'),
+      net: ervN(sum, 'TaxBasisTotalAmount'), vat: pickAmount(sum, 'TaxTotalAmount'), gross: ervN(sum, 'GrandTotalAmount'),
+      prepaid: ervN(sum, 'TotalPrepaidAmount'), rounding: ervN(sum, 'RoundingAmount'), due: ervN(sum, 'DuePayableAmount')
+    },
+    attachments: ervAll(ag, 'AdditionalReferencedDocument').map(r => {
+      const b = ervOne(r, 'AttachmentBinaryObject');
+      return { id: ervT(r, 'IssuerAssignedID'), name: ervT(r, 'Name'), uri: ervT(r, 'URIID'),
+               mime: b ? b.getAttribute('mimeCode') || '' : '', file: b ? b.getAttribute('filename') || '' : '',
+               data: b ? b.textContent.replace(/\s+/g, '') : '' };
+    })
+  };
+}
+
+// ─── UBL (XRechnung-UBL, Peppol) – Invoice und CreditNote
+function ervParseUbl(root) {
+  const credit = root.localName === 'CreditNote';
+  const cur = ervT(root, 'DocumentCurrencyCode') || 'EUR';
+  const party = p => {
+    if (!p) return null;
+    const schemes = ervAll(p, 'PartyTaxScheme');
+    const vat = schemes.find(s => ervT(s, 'TaxScheme/ID').toUpperCase() === 'VAT');
+    const other = schemes.find(s => s !== vat);
+    const a = ervOne(p, 'PostalAddress');
+    const regName = ervT(p, 'PartyLegalEntity/RegistrationName');
+    const pName = ervT(p, 'PartyName/Name');
+    return {
+      name: regName || pName, trade: regName && pName !== regName ? pName : '',
+      legalId: ervT(p, 'PartyLegalEntity/CompanyID'),
+      street: ervT(a, 'StreetName'),
+      street2: [ervT(a, 'AdditionalStreetName'), ervT(a, 'AddressLine/Line')].filter(Boolean).join(', '),
+      zip: ervT(a, 'PostalZone'), city: ervT(a, 'CityName'), country: ervT(a, 'Country/IdentificationCode'),
+      vatId: vat ? ervT(vat, 'CompanyID') : '', taxNo: other ? ervT(other, 'CompanyID') : '',
+      endpoint: ervT(p, 'EndpointID'),
+      contact: ervT(p, 'Contact/Name'), phone: ervT(p, 'Contact/Telephone'), mail: ervT(p, 'Contact/ElectronicMail')
+    };
+  };
+  const taxTotals = ervAll(root, 'TaxTotal');
+  const mainTax = taxTotals.find(t => ervKids(t, 'TaxSubtotal').length)
+               || taxTotals.find(t => (ervAttr(t, 'TaxAmount', 'currencyID') || cur) === cur) || taxTotals[0];
+  const sum = ervOne(root, 'LegalMonetaryTotal');
+  const delivAddr = ervOne(root, 'Delivery/DeliveryLocation/Address');
+  const shipName = ervT(root, 'Delivery/DeliveryParty/PartyName/Name');
+
+  return {
+    syntax: 'UBL',
+    profile: ervT(root, 'CustomizationID'),
+    number: ervT(root, 'ID'),
+    type: ervT(root, credit ? 'CreditNoteTypeCode' : 'InvoiceTypeCode') || (credit ? '381' : '380'),
+    issue: ervDate(ervT(root, 'IssueDate')),
+    due: ervDate(ervT(root, 'DueDate') || ervT(root, 'PaymentMeans/PaymentDueDate')),
+    currency: cur,
+    buyerRef: ervT(root, 'BuyerReference'),
+    orderRef: ervT(root, 'OrderReference/ID'),
+    contractRef: ervT(root, 'ContractDocumentReference/ID'),
+    projectRef: ervT(root, 'ProjectReference/ID'),
+    precRef: ervAll(root, 'BillingReference/InvoiceDocumentReference').map(r => ({
+      id: ervT(r, 'ID'), date: ervDate(ervT(r, 'IssueDate')) })).filter(r => r.id),
+    notes: ervTexts(root, 'Note').map(t => {
+      const m = t.match(/^#([A-Z]{3})#([\s\S]*)$/);       // Betreffcode im Format #AAI#Text
+      return m ? { subject: m[1], text: m[2].trim() } : { subject: '', text: t };
+    }),
+    seller: party(ervOne(root, 'AccountingSupplierParty/Party')),
+    buyer: party(ervOne(root, 'AccountingCustomerParty/Party')),
+    delivery: {
+      date: ervDate(ervT(root, 'Delivery/ActualDeliveryDate')),
+      from: ervDate(ervT(root, 'InvoicePeriod/StartDate')), to: ervDate(ervT(root, 'InvoicePeriod/EndDate')),
+      ship: (delivAddr || shipName) ? {
+        name: shipName, street: ervT(delivAddr, 'StreetName'),
+        street2: [ervT(delivAddr, 'AdditionalStreetName'), ervT(delivAddr, 'AddressLine/Line')].filter(Boolean).join(', '),
+        zip: ervT(delivAddr, 'PostalZone'), city: ervT(delivAddr, 'CityName'), country: ervT(delivAddr, 'Country/IdentificationCode')
+      } : null
+    },
+    payments: ervAll(root, 'PaymentMeans').map(m => ({
+      code: ervT(m, 'PaymentMeansCode'), info: ervAttr(m, 'PaymentMeansCode', 'name'),
+      iban: ervT(m, 'PayeeFinancialAccount/ID'), accName: ervT(m, 'PayeeFinancialAccount/Name'),
+      bic: ervT(m, 'PayeeFinancialAccount/FinancialInstitutionBranch/ID'),
+      debitIban: ervT(m, 'PaymentMandate/PayerFinancialAccount/ID'),
+      card: ervT(m, 'CardAccount/PrimaryAccountNumberID'),
+      mandate: ervT(m, 'PaymentMandate/ID'), pid: ervT(m, 'PaymentID')
+    })),
+    terms: ervTexts(root, 'PaymentTerms/Note').map(t => ({ text: t, due: '', mandate: '' })),
+    remittance: ervAll(root, 'PaymentMeans').map(m => ervT(m, 'PaymentID')).find(Boolean) || '',
+    creditorId: ervAll(ervOne(root, 'AccountingSupplierParty/Party'), 'PartyIdentification/ID')
+      .filter(n => n.getAttribute('schemeID') === 'SEPA').map(n => n.textContent.trim())[0] || '',
+    lines: ervAll(root, credit ? 'CreditNoteLine' : 'InvoiceLine').map(li => {
+      const q = ervOne(li, credit ? 'CreditedQuantity' : 'InvoicedQuantity');
+      return {
+        id: ervT(li, 'ID'), note: ervTexts(li, 'Note').join('\n'),
+        name: ervT(li, 'Item/Name'), desc: ervT(li, 'Item/Description'),
+        sku: ervT(li, 'Item/SellersItemIdentification/ID'),
+        qty: ervN(q), unit: ervAttr(q, '', 'unitCode'),
+        price: ervN(li, 'Price/PriceAmount'), baseQty: ervN(li, 'Price/BaseQuantity'),
+        net: ervN(li, 'LineExtensionAmount'),
+        cat: ervT(li, 'Item/ClassifiedTaxCategory/ID'), rate: ervN(li, 'Item/ClassifiedTaxCategory/Percent'),
+        from: ervDate(ervT(li, 'InvoicePeriod/StartDate')), to: ervDate(ervT(li, 'InvoicePeriod/EndDate'))
+      };
+    }),
+    allowances: ervKids(root, 'AllowanceCharge').map(a => ({
+      charge: ervT(a, 'ChargeIndicator') === 'true',
+      amount: ervN(a, 'Amount'), reason: ervT(a, 'AllowanceChargeReason') || ervT(a, 'AllowanceChargeReasonCode'),
+      cat: ervT(a, 'TaxCategory/ID'), rate: ervN(a, 'TaxCategory/Percent')
+    })),
+    vat: ervAll(mainTax, 'TaxSubtotal').map(t => ({
+      cat: ervT(t, 'TaxCategory/ID'), rate: ervN(t, 'TaxCategory/Percent'),
+      base: ervN(t, 'TaxableAmount'), tax: ervN(t, 'TaxAmount'),
+      reason: ervT(t, 'TaxCategory/TaxExemptionReason') || ervT(t, 'TaxCategory/TaxExemptionReasonCode')
+    })),
+    totals: {
+      lines: ervN(sum, 'LineExtensionAmount'), allow: ervN(sum, 'AllowanceTotalAmount'), charge: ervN(sum, 'ChargeTotalAmount'),
+      net: ervN(sum, 'TaxExclusiveAmount'), vat: ervN(mainTax, 'TaxAmount'), gross: ervN(sum, 'TaxInclusiveAmount'),
+      prepaid: ervN(sum, 'PrepaidAmount'), rounding: ervN(sum, 'PayableRoundingAmount'), due: ervN(sum, 'PayableAmount')
+    },
+    attachments: ervAll(root, 'AdditionalDocumentReference').map(r => {
+      const b = ervOne(r, 'Attachment/EmbeddedDocumentBinaryObject');
+      return { id: ervT(r, 'ID'), name: ervT(r, 'DocumentDescription'), uri: ervT(r, 'Attachment/ExternalReference/URI'),
+               mime: b ? b.getAttribute('mimeCode') || '' : '', file: b ? b.getAttribute('filename') || '' : '',
+               data: b ? b.textContent.replace(/\s+/g, '') : '' };
+    })
+  };
+}
+
+// ─── XML erkennen und auslesen
+const ERV_ROOTS = ['CrossIndustryInvoice', 'Invoice', 'CreditNote'];
+function ervFindRoot(text) {
+  if (!text || text.indexOf('<') < 0) return null;
+  const dom = new DOMParser().parseFromString(text, 'application/xml');
+  if (dom.getElementsByTagName('parsererror').length) return { error: 'xml' };
+  const r = dom.documentElement;
+  if (ERV_ROOTS.includes(r.localName)) return { root: r };
+  if (r.localName === 'CrossIndustryDocument') return { error: 'zf1' };
+  for (const n of ERV_ROOTS) {                         // z.B. in einen StandardBusinessDocument-Umschlag gepackt
+    const hit = dom.getElementsByTagNameNS('*', n)[0];
+    if (hit) return { root: hit };
+  }
+  return { error: 'unknown', name: r.localName };
+}
+function ervParseXml(text) {
+  const f = ervFindRoot(text);
+  if (!f || f.error === 'xml') throw new Error('Die Datei ist kein lesbares XML.');
+  if (f.error === 'zf1') throw new Error('Das ist eine ZUGFeRD-1.0-Rechnung. Dieses alte Format zeigt Faktura nicht an – bitte das PDF öffnen.');
+  if (f.error) throw new Error(`Die XML ist keine E-Rechnung (Wurzelelement „${f.name}“). Erwartet: CrossIndustryInvoice (CII) oder Invoice/CreditNote (UBL).`);
+  return f.root.localName === 'CrossIndustryInvoice' ? ervParseCii(f.root) : ervParseUbl(f.root);
+}
+
+function ervDecodeText(u8) {
+  if (u8[0] === 0xFF && u8[1] === 0xFE) return new TextDecoder('utf-16le').decode(u8.subarray(2));
+  if (u8[0] === 0xFE && u8[1] === 0xFF) return new TextDecoder('utf-16be').decode(u8.subarray(2));
+  const start = (u8[0] === 0xEF && u8[1] === 0xBB && u8[2] === 0xBF) ? 3 : 0;
+  const head = new TextDecoder('latin1').decode(u8.subarray(start, start + 200));
+  const m = head.match(/encoding\s*=\s*["']([\w.-]+)["']/i);
+  try { return new TextDecoder(m ? m[1].toLowerCase() : 'utf-8').decode(u8.subarray(start)); }
+  catch { return new TextDecoder('utf-8').decode(u8.subarray(start)); }
+}
+
+// ─── ZUGFeRD-PDF: eingebettete XML aus den Streams holen (FlateDecode über DecompressionStream)
+async function ervInflate(u8) {
+  const ds = new DecompressionStream('deflate');
+  const w = ds.writable.getWriter();
+  w.write(u8).catch(() => {}); w.close().catch(() => {});
+  const r = ds.readable.getReader();
+  const chunks = []; let total = 0;
+  try {
+    for (;;) { const { done, value } = await r.read(); if (done) break; chunks.push(value); total += value.length; }
+  } catch (e) { if (!total) throw e; }           // Rest nach dem Datenende ignorieren
+  const out = new Uint8Array(total); let o = 0;
+  for (const c of chunks) { out.set(c, o); o += c.length; }
+  return out;
+}
+
+async function ervExtractFromPdf(bytes) {
+  const s = new TextDecoder('latin1').decode(bytes);
+  const streams = [];
+  const re = /stream(\r\n|\n|\r)/g;
+  let m;
+  while ((m = re.exec(s))) {
+    if (s.slice(m.index - 3, m.index) === 'end') continue;
+    const start = m.index + m[0].length;
+    const end = s.indexOf('endstream', start);
+    if (end < 0) break;
+    const objIdx = s.lastIndexOf(' obj', m.index);
+    const dict = s.slice(objIdx >= 0 && m.index - objIdx < 4000 ? objIdx : Math.max(0, m.index - 2000), m.index);
+    let stop = end;
+    const len = dict.match(/\/Length\s+(\d+)\b(?!\s+\d+\s+R)/);
+    if (len && start + +len[1] <= end) stop = start + +len[1];
+    else while (stop > start && (s[stop - 1] === '\n' || s[stop - 1] === '\r')) stop--;
+    streams.push({ dict, start, stop, embedded: /\/EmbeddedFile\b/.test(dict) });
+    re.lastIndex = end + 9;
+  }
+  const tryStream = async st => {
+    if (/\/Subtype\s*\/Image|\/FontFile|\/Type\s*\/XRef/.test(st.dict)) return null;
+    const filt = (st.dict.match(/\/Filter\s*(\[[^\]]*\]|\/\w+)/) || [])[1] || '';
+    let data = bytes.subarray(st.start, st.stop);
+    if (filt) {
+      if (!/^\[?\s*\/FlateDecode\s*\]?$/.test(filt)) return null;
+      try { data = await ervInflate(data); } catch { return null; }
+    }
+    const text = ervDecodeText(data);
+    const f = ervFindRoot(text.slice(0, 400).includes('<') ? text : '');
+    return f && f.root ? text : null;
+  };
+  const ordered = [...streams.filter(x => x.embedded), ...streams.filter(x => !x.embedded)];
+  for (const st of ordered) {
+    const text = await tryStream(st);
+    if (text) return text;
+  }
+  if (/\/Encrypt\b/.test(s)) throw new Error('Das PDF ist verschlüsselt – die eingebettete XML lässt sich nicht lesen.');
+  throw new Error(streams.some(x => x.embedded)
+    ? 'Im PDF steckt ein Anhang, aber keine E-Rechnungs-XML (CII/UBL).'
+    : 'In diesem PDF ist keine E-Rechnung eingebettet – es ist eine normale PDF-Rechnung.');
+}
+
+// ─── Laden
+function openErViewer() {
+  ervShowError('');
+  ervRenderView();
+  openModal('modal-erviewer');
+}
+function ervPick() { const i = document.getElementById('erv-file'); i.value = ''; i.click(); }
+function ervFileChosen(e) { const f = e.target.files && e.target.files[0]; if (f) ervLoadFile(f); }
+function ervDragOver(e) { e.preventDefault(); document.getElementById('erv-drop').classList.add('over'); }
+function ervDragLeave() { document.getElementById('erv-drop').classList.remove('over'); }
+function ervDropFile(e) {
+  e.preventDefault(); ervDragLeave();
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) ervLoadFile(f);
+}
+
+async function ervLoadFile(file) {
+  ervShowError('');
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const isPdf = new TextDecoder('latin1').decode(bytes.subarray(0, 1024)).includes('%PDF-');
+    const xml = isPdf ? await ervExtractFromPdf(bytes) : ervDecodeText(bytes);
+    const inv = ervParseXml(xml);
+    ervCurrent = { inv, xml, fromPdf: isPdf, file: { name: file.name, bytes, type: isPdf ? 'application/pdf' : 'application/xml' } };
+  } catch (e) {
+    console.warn(e);
+    ervCurrent = null;
+    ervShowError(e.message || 'Die Datei konnte nicht gelesen werden.');
+  }
+  ervRenderView();
+}
+
+function ervShowError(msg) {
+  const el = document.getElementById('erv-error');
+  if (!el) return;
+  el.style.display = msg ? '' : 'none';
+  el.innerHTML = msg ? `<div class="er-check err"><b>✕</b><span>${escHtml(msg)}</span></div>` : '';
+}
+
+// ─── Formatierung
+function ervMoney(v, cur) {
+  if (v == null || isNaN(v)) return '';
+  try { return Number(v).toLocaleString('de-DE', { style: 'currency', currency: cur || 'EUR' }); }
+  catch { return fmtEur(v); }
+}
+function ervPrice(v, cur) {
+  if (v == null || isNaN(v)) return '';
+  try { return Number(v).toLocaleString('de-DE', { style: 'currency', currency: cur || 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 4 }); }
+  catch { return fmtEur(v); }
+}
+function ervQty(v) { return v == null ? '' : Number(v).toLocaleString('de-DE', { maximumFractionDigits: 4 }); }
+function ervRate(v) { return v == null ? '' : Number(v).toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ' %'; }
+function ervUnit(c) { return ERV_UNITS[c] || c || ''; }
+function ervIban(v) { return String(v || '').replace(/\s+/g, '').replace(/(.{4})(?=.)/g, '$1 '); }
+function ervTxt(v) { return escHtml(v).replace(/\n/g, '<br>'); }
+function ervPeriod(from, to) {
+  if (from && to) return `${formatDate(from)} – ${formatDate(to)}`;
+  return formatDate(from || to);
+}
+function ervTypeName(code) { return ERV_TYPES[code] || `Rechnung (Typ ${code})`; }
+function ervProfileLabel(id, syntax) {
+  const s = String(id || '').toLowerCase();
+  let m;
+  if ((m = s.match(/xrechnung_(\d+(?:\.\d+)*)/))) return 'XRechnung ' + m[1];
+  if (s.includes('xrechnung')) return 'XRechnung';
+  if (s.includes('peppol')) return 'Peppol BIS Billing 3.0';
+  if (s.includes('extended')) return 'ZUGFeRD / Factur-X EXTENDED';
+  if (s.includes('basicwl')) return 'ZUGFeRD / Factur-X BASIC WL';
+  if (s.includes(':basic')) return 'ZUGFeRD / Factur-X BASIC';
+  if (s.includes('minimum')) return 'ZUGFeRD / Factur-X MINIMUM';
+  if (s.startsWith('urn:cen.eu:en16931:2017')) return syntax === 'CII' ? 'EN 16931 (ZUGFeRD / Factur-X COMFORT)' : 'EN 16931';
+  return id || 'unbekannt';
+}
+const ervNear = (a, b) => Math.abs((a || 0) - (b || 0)) < 0.005;
+const ervSum = arr => Math.round(arr.reduce((s, v) => s + (v || 0), 0) * 100) / 100;
+
+// ─── Rechenkontrollen (nur Hinweise, keine Prüfung nach KoSIT)
+function ervChecks(inv) {
+  const out = [];
+  const t = inv.totals, cur = inv.currency;
+  const p = String(inv.profile || '').toLowerCase();
+  if (p.includes('minimum') || p.includes('basicwl'))
+    out.push(['warn', 'Profil MINIMUM bzw. BASIC WL: enthält keine Positionen und gilt in Deutschland nicht als E-Rechnung. Maßgeblich ist hier das PDF.']);
+  if (inv.lines.length && t.lines != null) {
+    const s = ervSum(inv.lines.map(l => l.net));
+    if (!ervNear(s, t.lines)) out.push(['warn', `Summe der Positionen (${ervMoney(s, cur)}) weicht von der angegebenen Summe ab (${ervMoney(t.lines, cur)}).`]);
+  }
+  if (t.lines != null && t.net != null) {
+    const n = ervSum([t.lines, -(t.allow || 0), t.charge || 0]);
+    if (!ervNear(n, t.net)) out.push(['warn', `Positionen − Nachlässe + Zuschläge ergibt ${ervMoney(n, cur)}, angegeben ist ein Nettobetrag von ${ervMoney(t.net, cur)}.`]);
+  }
+  if (t.net != null && t.gross != null && !ervNear(ervSum([t.net, t.vat || 0]), t.gross))
+    out.push(['warn', `Netto + Umsatzsteuer (${ervMoney(ervSum([t.net, t.vat || 0]), cur)}) ergibt nicht den Bruttobetrag (${ervMoney(t.gross, cur)}).`]);
+  if (inv.vat.length && t.vat != null && !ervNear(ervSum(inv.vat.map(v => v.tax)), t.vat))
+    out.push(['warn', 'Die Steuer in der Aufschlüsselung nach Steuersätzen ergibt nicht die Umsatzsteuer gesamt.']);
+  if (t.gross != null && t.due != null && !ervNear(ervSum([t.gross, -(t.prepaid || 0), t.rounding || 0]), t.due))
+    out.push(['warn', 'Brutto − bereits gezahlt + Rundung ergibt nicht den Zahlbetrag.']);
+  if (!out.length) out.push(['ok', 'Die Beträge sind in sich stimmig (Positionen, Netto, Steuer, Brutto, Zahlbetrag).']);
+  const due = inv.due || (inv.terms.find(x => x.due) || {}).due;
+  if (due && (t.due || 0) > 0 && !['381', '389'].includes(inv.type)) {
+    const days = Math.round((new Date(new Date().toDateString()) - new Date(due + 'T00:00:00')) / 86400000);
+    if (days > 0) out.push(['warn', `Fällig seit ${formatDate(due)} (${days} Tag${days === 1 ? '' : 'e'} überfällig).`]);
+    else out.push(['info', days === 0 ? 'Heute fällig.' : `Fällig am ${formatDate(due)} (in ${-days} Tag${days === -1 ? '' : 'en'}).`]);
+  }
+  out.push(['info', 'Das ist eine Anzeige, keine Formatprüfung. Ob die Datei allen Regeln entspricht, zeigt ein Validator (z.B. KoSIT).']);
+  return out;
+}
+
+// ─── GiroCode für die Zahlung der empfangenen Rechnung
+function ervGiroPay(inv) {
+  const amount = inv.totals.due != null ? inv.totals.due : inv.totals.gross;
+  if (!(amount > 0) || inv.currency !== 'EUR' || ['381', '389'].includes(inv.type)) return null;
+  const pm = inv.payments.find(x => x.iban && /^[A-Z]{2}\d{2}/.test(x.iban.replace(/\s/g, '').toUpperCase())
+                                  && !['49', '59', '10', '48', '54', '55', '97'].includes(x.code));
+  if (!pm) return null;
+  const name = pm.accName || inv.seller?.name || '';
+  if (!name) return null;
+  const purpose = (inv.remittance || pm.pid || ('Rechnung ' + inv.number)).slice(0, 140);
+  return {
+    pm, amount, name, purpose,
+    payload: ['BCD', '002', '1', 'SCT', (pm.bic || '').replace(/\s/g, ''), sanitizeEpcText(name).slice(0, 70),
+              pm.iban.replace(/\s/g, '').toUpperCase(), 'EUR' + amount.toFixed(2), '', '', sanitizeEpcText(purpose).slice(0, 140), ''].join('\n')
+  };
+}
+function ervQrSvg(payload) {
+  try {
+    const qr = new window.EmbeddedQRCode(-1, window.EmbeddedQRErrorCorrectLevel.M);
+    qr.addData(payload); qr.make();
+    return qrToSvg(qr);
+  } catch (e) { console.warn('GiroCode fehlgeschlagen', e); return ''; }
+}
+
+// ─── Darstellung
+function ervPartyHtml(p, title) {
+  if (!p) return '';
+  const place = [p.zip, p.city].filter(Boolean).join(' ');
+  const ids = [
+    p.vatId && `USt-IdNr.: ${escHtml(p.vatId)}`,
+    p.taxNo && `Steuernummer: ${escHtml(p.taxNo)}`,
+    p.legalId && `Register/ID: ${escHtml(p.legalId)}`,
+    p.contact && `Kontakt: ${escHtml(p.contact)}`,
+    p.phone && `Tel.: ${escHtml(p.phone)}`,
+    p.mail && `E-Mail: ${escHtml(p.mail)}`,
+    p.endpoint && p.endpoint !== p.mail && `Elektron. Adresse: ${escHtml(p.endpoint)}`
+  ].filter(Boolean);
+  return `<div class="erv-party"><div class="erv-label">${title}</div>
+    <div class="erv-pname">${escHtml(p.name)}</div>
+    ${p.trade ? `<div>${escHtml(p.trade)}</div>` : ''}
+    ${p.street ? `<div>${escHtml(p.street)}</div>` : ''}
+    ${p.street2 ? `<div>${escHtml(p.street2)}</div>` : ''}
+    ${place ? `<div>${escHtml(place)}${p.country && p.country !== 'DE' ? ' · ' + escHtml(p.country) : ''}</div>` : ''}
+    ${ids.length ? `<div class="erv-ids">${ids.join('<br>')}</div>` : ''}</div>`;
+}
+
+function ervCopyBtn(value) {
+  return value ? ` <button class="erv-copy erv-noprint" data-copy="${escHtml(value)}" onclick="ervCopy(this)" title="Kopieren">⧉</button>` : '';
+}
+function ervCopy(btn) {
+  const v = btn.getAttribute('data-copy') || '';
+  (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject())
+    .then(() => toast('Kopiert: ' + v))
+    .catch(() => toast('Kopieren nicht möglich.'));
+}
+
+function ervSheetHtml(inv) {
+  const cur = inv.currency, t = inv.totals;
+  const meta = [
+    ['Rechnungsdatum', formatDate(inv.issue)],
+    ['Fällig am', formatDate(inv.due || (inv.terms.find(x => x.due) || {}).due)],
+    ['Leistungsdatum', formatDate(inv.delivery.date)],
+    ['Leistungszeitraum', ervPeriod(inv.delivery.from, inv.delivery.to)],
+    ['Käuferreferenz', inv.buyerRef],
+    ['Bestellnummer', inv.orderRef],
+    ['Vertrag', inv.contractRef],
+    ['Projekt', inv.projectRef],
+    ...inv.precRef.map(r => ['Bezug auf Rechnung', r.id + (r.date ? ' vom ' + formatDate(r.date) : '')])
+  ].filter(x => x[1]);
+
+  const showSku = inv.lines.some(l => l.sku);
+  const lineRows = inv.lines.map(l => {
+    const sub = [l.desc && l.desc !== l.name ? l.desc : '', l.note, (l.from || l.to) ? 'Zeitraum: ' + ervPeriod(l.from, l.to) : '']
+      .filter(Boolean).join('\n');
+    const base = l.baseQty && l.baseQty !== 1 ? ` / ${ervQty(l.baseQty)} ${escHtml(ervUnit(l.unit))}` : '';
+    return `<tr>
+      <td class="erv-pos">${escHtml(l.id)}</td>
+      <td><div class="erv-iname">${escHtml(l.name)}</div>${showSku && l.sku ? `<div class="erv-sub">Art.-Nr. ${escHtml(l.sku)}</div>` : ''}${sub ? `<div class="erv-sub">${ervTxt(sub)}</div>` : ''}</td>
+      <td class="num">${escHtml(ervQty(l.qty))} ${escHtml(ervUnit(l.unit))}</td>
+      <td class="num">${escHtml(ervPrice(l.price, cur))}${base}</td>
+      <td class="num">${escHtml(ervRate(l.rate))}${l.cat && l.cat !== 'S' ? `<div class="erv-sub" title="${escHtml(ERV_VATCAT[l.cat] || '')}">${escHtml(l.cat)}</div>` : ''}</td>
+      <td class="num">${escHtml(ervMoney(l.net, cur))}</td></tr>`;
+  }).join('');
+
+  const acRows = inv.allowances.map(a => `<tr><td>${a.charge ? 'Zuschlag' : 'Nachlass'}${a.reason ? ': ' + escHtml(a.reason) : ''}</td>
+      <td class="num">${escHtml(ervRate(a.rate))}</td><td class="num">${a.charge ? '' : '−'}${escHtml(ervMoney(a.amount, cur))}</td></tr>`).join('');
+
+  const vatRows = inv.vat.map(v => `<tr><td>${escHtml(ERV_VATCAT[v.cat] || v.cat)} ${escHtml(ervRate(v.rate))}</td>
+      <td class="num">${escHtml(ervMoney(v.base, cur))}</td><td class="num">${escHtml(ervMoney(v.tax, cur))}</td></tr>
+      ${v.reason ? `<tr class="erv-reason"><td colspan="3">${ervTxt(v.reason)}</td></tr>` : ''}`).join('');
+
+  const tr = (label, val, cls = '') => val == null ? '' : `<tr class="${cls}"><td>${label}</td><td class="num">${escHtml(ervMoney(val, cur))}</td></tr>`;
+  const vatLines = inv.vat.length
+    ? inv.vat.map(v => `<tr><td>USt ${escHtml(ervRate(v.rate))}${v.cat && v.cat !== 'S' ? ' (' + escHtml(ERV_VATCAT[v.cat] || v.cat) + ')' : ''}</td><td class="num">${escHtml(ervMoney(v.tax, cur))}</td></tr>`).join('')
+    : tr('Umsatzsteuer', t.vat);
+  const totals = `<table class="erv-totals">
+      ${tr('Summe Positionen', t.lines)}
+      ${t.allow ? tr('− Nachlässe', -t.allow) : ''}${t.charge ? tr('+ Zuschläge', t.charge) : ''}
+      ${tr('Nettobetrag', t.net, 'erv-strong')}
+      ${vatLines}
+      ${tr('Bruttobetrag', t.gross, 'erv-strong')}
+      ${t.prepaid ? tr('− bereits gezahlt', -t.prepaid) : ''}${t.rounding ? tr('Rundung', t.rounding) : ''}
+      ${tr(['381', '389'].includes(inv.type) ? 'Gutschriftbetrag' : 'Zahlbetrag', t.due != null ? t.due : t.gross, 'erv-grand')}
+    </table>`;
+
+  const giro = ervGiroPay(inv);
+  const payBlocks = inv.payments.map(pm => {
+    const rows = [
+      ['Zahlungsart', (ERV_PAYMEANS[pm.code] || (pm.code ? 'Code ' + pm.code : '')) + (pm.info && pm.info !== ERV_PAYMEANS[pm.code] ? ' – ' + pm.info : '')],
+      ['Empfänger', pm.accName], ['IBAN', pm.iban ? ervIban(pm.iban) : '', pm.iban ? pm.iban.replace(/\s/g, '') : ''],
+      ['BIC', pm.bic], ['Karte', pm.card ? '… ' + pm.card.slice(-4) : ''],
+      ['Mandat', pm.mandate], ['Belastet wird', pm.debitIban ? ervIban(pm.debitIban) : '']
+    ].filter(r => r[1]);
+    return rows.map(r => `<tr><td>${r[0]}</td><td>${r[0] === 'IBAN' || r[0] === 'Belastet wird' ? `<span class="erv-mono">${escHtml(r[1])}</span>` : escHtml(r[1])}${r[2] ? ervCopyBtn(r[2]) : ''}</td></tr>`).join('');
+  }).join('');
+  const purpose = giro ? giro.purpose : inv.remittance;
+  const payRows = payBlocks
+    + (purpose ? `<tr><td>Verwendungszweck</td><td>${escHtml(purpose)}${ervCopyBtn(purpose)}</td></tr>` : '')
+    + (inv.creditorId ? `<tr><td>Gläubiger-ID</td><td>${escHtml(inv.creditorId)}</td></tr>` : '')
+    + (giro ? `<tr><td>Betrag</td><td>${escHtml(ervMoney(giro.amount, 'EUR'))}${ervCopyBtn(giro.amount.toFixed(2).replace('.', ','))}</td></tr>` : '');
+  const terms = inv.terms.filter(x => x.text || x.mandate).map(x => ervTxt(x.text) + (x.mandate ? `<br>Mandatsreferenz: ${escHtml(x.mandate)}` : '')).join('<br>');
+  const payment = (payRows || terms) ? `<div class="erv-box"><div class="erv-label">Zahlung</div>
+      <div class="erv-pay"><div class="erv-pay-main">
+        ${payRows ? `<table class="erv-kv">${payRows}</table>` : ''}
+        ${terms ? `<div class="erv-terms">${terms}</div>` : ''}</div>
+      ${giro ? `<div class="erv-qr" title="GiroCode: mit der Banking-App scannen">${ervQrSvg(giro.payload)}<div>GiroCode</div></div>` : ''}
+      </div></div>` : '';
+
+  const notes = inv.notes.length ? `<div class="erv-box"><div class="erv-label">Bemerkungen</div>
+      ${inv.notes.map(n => `<div class="erv-note">${ervTxt(n.text)}</div>`).join('')}</div>` : '';
+  const ship = inv.delivery.ship && (inv.delivery.ship.name || inv.delivery.ship.city)
+    ? ervPartyHtml(inv.delivery.ship, 'Lieferanschrift') : '';
+  const atts = inv.attachments.length ? `<div class="erv-box"><div class="erv-label">Anhänge &amp; Referenzen</div>
+      ${inv.attachments.map((a, i) => `<div class="erv-att">
+        <span>${escHtml(a.file || a.name || a.id)}${a.name && a.file ? ' – ' + escHtml(a.name) : ''}${a.id && (a.file || a.name) ? ` <span class="erv-sub">(${escHtml(a.id)})</span>` : ''}</span>
+        ${a.data ? `<button class="erv-copy erv-noprint" onclick="ervDownloadAttachment(${i})">⬇ Speichern</button>` : ''}
+        ${a.uri ? `<span class="erv-sub">${escHtml(a.uri)}</span>` : ''}</div>`).join('')}</div>` : '';
+
+  return `<div class="erv-sheet">
+    <div class="erv-head">
+      <div><div class="erv-type">${escHtml(ervTypeName(inv.type))}</div>
+        <div class="erv-nr">Nr. ${escHtml(inv.number)}${inv.seller?.name ? ' · von ' + escHtml(inv.seller.name) : ''}</div></div>
+      <div class="erv-head-r"><span class="erv-badge">${escHtml(ervProfileLabel(inv.profile, inv.syntax))}</span>
+        <div class="erv-sub">Syntax ${inv.syntax}${cur !== 'EUR' ? ' · Währung ' + escHtml(cur) : ''}</div></div>
+    </div>
+    <div class="erv-parties">${ervPartyHtml(inv.seller, 'Rechnungssteller')}${ervPartyHtml(inv.buyer, 'Rechnungsempfänger')}</div>
+    ${ship ? `<div class="erv-parties">${ship}<div></div></div>` : ''}
+    ${meta.length ? `<div class="erv-meta">${meta.map(m => `<div><div class="erv-label">${m[0]}</div><div>${escHtml(m[1])}</div></div>`).join('')}</div>` : ''}
+    ${inv.lines.length ? `<table class="erv-table">
+      <thead><tr><th>Pos.</th><th>Bezeichnung</th><th class="num">Menge</th><th class="num">Einzelpreis</th><th class="num">USt</th><th class="num">Betrag</th></tr></thead>
+      <tbody>${lineRows}</tbody></table>` : '<div class="erv-sub" style="margin-bottom:14px">Die Rechnung enthält keine Positionsdaten.</div>'}
+    <div class="erv-bottom">
+      <div>
+        ${acRows ? `<div class="erv-box"><div class="erv-label">Nachlässe &amp; Zuschläge</div><table class="erv-kv erv-ac">${acRows}</table></div>` : ''}
+        ${inv.vat.length > 1 || inv.vat.some(v => v.reason) ? `<div class="erv-box"><div class="erv-label">Umsatzsteuer nach Sätzen</div>
+          <table class="erv-kv erv-vat"><tr><th></th><th class="num">Basis</th><th class="num">Steuer</th></tr>${vatRows}</table></div>` : ''}
+        ${payment}${notes}${atts}
+      </div>
+      <div>${totals}</div>
+    </div>
+    <div class="erv-foot">Angezeigt mit Faktura aus <b>${escHtml(ervCurrent?.file?.name || '')}</b>${ervCurrent?.fromPdf ? ' (XML aus dem PDF gelesen)' : ''}
+      · Profil-ID: ${escHtml(inv.profile || '–')} · reine Anzeige, keine Formatprüfung</div>
+  </div>`;
+}
+
+function ervRenderView() {
+  const has = !!ervCurrent;
+  document.getElementById('erv-drop').style.display = has ? 'none' : '';
+  document.querySelectorAll('#modal-erviewer .erv-needs-inv').forEach(b => b.style.display = has ? '' : 'none');
+  const xmlBtn = document.getElementById('erv-xml-btn');
+  if (xmlBtn) xmlBtn.style.display = has && ervCurrent.fromPdf ? '' : 'none';
+  const saveBtn = document.getElementById('erv-save-btn');
+  if (saveBtn) saveBtn.style.display = has && Sync.supported ? '' : 'none';
+  const sub = document.getElementById('erv-sub');
+  const checks = document.getElementById('erv-checks');
+  const view = document.getElementById('erv-view');
+  if (!has) {
+    if (sub) sub.textContent = 'XRechnung oder ZUGFeRD – als XML oder PDF';
+    checks.innerHTML = ''; view.innerHTML = '';
+    return;
+  }
+  const inv = ervCurrent.inv;
+  if (sub) sub.textContent = `${ervCurrent.file.name} · ${ervProfileLabel(inv.profile, inv.syntax)}`;
+  const icon = { ok: '✓', warn: '!', info: 'i' };
+  checks.innerHTML = ervChecks(inv).map(([k, m]) =>
+    `<div class="er-check ${k === 'info' ? '' : k}"><b>${icon[k]}</b><span>${escHtml(m)}</span></div>`).join('');
+  view.innerHTML = ervSheetHtml(inv);
+  view.scrollTop = 0;
+  const body = document.querySelector('#modal-erviewer .modal-body');
+  if (body) body.scrollTop = 0;
+}
+
+// ─── Aktionen
+function ervBaseName() {
+  const inv = ervCurrent.inv;
+  const slug = s => String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/ß/g, 'ss').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+  return ['ER', inv.issue || 'ohne-Datum', slug(inv.seller?.name) || 'Absender', slug(inv.number) || 'ohne-Nr'].join('_');
+}
+function ervDownload(name, data, type) {
+  const url = URL.createObjectURL(new Blob([data], { type }));
+  const a = document.createElement('a');
+  a.href = url; a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+function ervDownloadXml() {
+  if (!ervCurrent) return;
+  ervDownload(ervBaseName() + '.xml', ervCurrent.xml, 'application/xml');
+}
+function ervDownloadAttachment(i) {
+  const a = ervCurrent?.inv.attachments[i];
+  if (!a || !a.data) return;
+  try {
+    const bin = atob(a.data);
+    const u8 = new Uint8Array(bin.length);
+    for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
+    ervDownload(a.file || (a.id || 'anhang').replace(/[^\w.-]+/g, '_'), u8, a.mime || 'application/octet-stream');
+  } catch (e) { toast('Anhang konnte nicht gelesen werden.'); }
+}
+
+// Original unverändert im Arbeitsordner ablegen: Eingang/<Jahr>/ER_<Datum>_<Absender>_<Nr>.<pdf|xml>
+async function ervSaveToFolder() {
+  if (!ervCurrent) return;
+  if (!Sync.connected) {
+    await Sync.verify();                      // fragt nach Freigabe bzw. Ordnerwahl
+    if (!Sync.connected) return;
+  }
+  const inv = ervCurrent.inv;
+  const ext = ervCurrent.fromPdf ? '.pdf' : '.xml';
+  const year = (inv.issue || '').slice(0, 4) || String(new Date().getFullYear());
+  try {
+    const inbox = await Sync.root.getDirectoryHandle('Eingang', { create: true });
+    const dir = await inbox.getDirectoryHandle(year, { create: true });
+    const base = ervBaseName();
+    let name = base + ext;
+    for (let n = 2; ; n++) {
+      let existing = null;
+      try { existing = await (await dir.getFileHandle(name)).getFile(); } catch { break; }
+      if (existing.size === ervCurrent.file.bytes.length) {
+        toast(`Liegt schon im Arbeitsordner: Eingang/${year}/${name}`);
+        return;
+      }
+      name = `${base}_${n}${ext}`;
+    }
+    const fh = await dir.getFileHandle(name, { create: true });
+    const w = await fh.createWritable();
+    await w.write(ervCurrent.file.bytes);
+    await w.close();
+    logEvent('eingang', `${inv.number} · ${inv.seller?.name || ''} · ${ervMoney(inv.totals.due ?? inv.totals.gross, inv.currency)} · Eingang/${year}/${name}`);
+    toast(`Abgelegt: Eingang/${year}/${name}`);
+  } catch (e) {
+    console.warn(e);
+    toast('Ablegen im Arbeitsordner fehlgeschlagen.');
+  }
+}
+
+// Drucken über ein eigenes Frame, damit das offene Faktura-Dokument unberührt bleibt
+function ervPrint() {
+  if (!ervCurrent) return;
+  const old = document.getElementById('erv-print-frame');
+  if (old) old.remove();
+  const f = document.createElement('iframe');
+  f.id = 'erv-print-frame';
+  f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+  document.body.appendChild(f);
+  const title = escHtml(ervBaseName());
+  f.contentDocument.open();
+  f.contentDocument.write(`<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>${title}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Barlow:wght@400;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <style>body{margin:0}${ERV_SHEET_CSS}${ERV_PRINT_CSS}</style></head><body>${ervSheetHtml(ervCurrent.inv)}</body></html>`);
+  f.contentDocument.close();
+  const go = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { console.warn(e); } };
+  const fonts = f.contentDocument.fonts;
+  Promise.race([fonts ? fonts.ready : Promise.resolve(), new Promise(r => setTimeout(r, 1500))]).then(() => setTimeout(go, 150));
+}
+
+function ervReset() { ervCurrent = null; ervShowError(''); ervRenderView(); ervPick(); }
+
+// Gemeinsames Aussehen für Ansicht und Druck (Farben mit Rückfall, das Druck-Frame kennt die Themen nicht)
+const ERV_SHEET_CSS = `
+.erv-sheet{font-family:'Barlow',Arial,sans-serif;color:#202124;font-size:13px;line-height:1.45;background:#fff;
+  border:1px solid #D7DCE0;border-radius:10px;padding:24px 28px}
+.erv-sheet table{border-collapse:collapse}
+.erv-head{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;
+  border-bottom:3px solid var(--navy,#3F454B);padding-bottom:12px;margin-bottom:16px}
+.erv-head-r{text-align:right}
+.erv-type{font-family:'Playfair Display',Georgia,serif;font-size:24px;font-weight:700;color:var(--navy,#3F454B);line-height:1.15}
+.erv-nr{font-size:13.5px;color:#596168;margin-top:3px}
+.erv-badge{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;
+  background:#ECEFF1;color:#3F454B;border-radius:20px;padding:3px 10px;margin-bottom:4px}
+.erv-label{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#687078;margin-bottom:3px}
+.erv-parties{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.erv-party{background:#F5F6F7;border-radius:8px;padding:11px 14px}
+.erv-pname{font-weight:700;font-size:14px}
+.erv-ids{margin-top:6px;font-size:12px;color:#596168}
+.erv-meta{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px 18px;margin-bottom:16px}
+.erv-table{width:100%;margin-bottom:16px}
+.erv-table th{background:var(--navy,#3F454B);color:#fff;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;
+  text-align:left;padding:7px 8px;font-weight:600}
+.erv-table td{border-bottom:1px solid #E3E7EA;padding:7px 8px;vertical-align:top}
+.erv-sheet .num{text-align:right;white-space:nowrap}
+.erv-pos{color:#687078;width:34px;max-width:90px;word-break:break-word;font-size:12px}
+.erv-iname{font-weight:600}
+.erv-sub{font-size:11.5px;color:#596168}
+.erv-bottom{display:grid;grid-template-columns:1fr minmax(250px,330px);gap:20px;align-items:start}
+.erv-totals{width:100%}
+.erv-totals td{padding:4px 0}
+.erv-totals .erv-strong td{font-weight:600;border-top:1px solid #D7DCE0;padding-top:6px}
+.erv-totals .erv-grand td{border-top:2px solid var(--navy,#3F454B);font-weight:700;font-size:15px;padding-top:8px}
+.erv-box{border:1px solid #D7DCE0;border-radius:8px;padding:11px 14px;margin-bottom:12px}
+.erv-kv{width:100%}
+.erv-kv td,.erv-kv th{padding:2px 10px 2px 0;vertical-align:top;font-size:12.5px}
+.erv-kv th{font-size:10px;color:#687078;font-weight:700;text-transform:uppercase;letter-spacing:.06em;text-align:left}
+.erv-kv td:first-child{color:#596168;white-space:nowrap}
+.erv-vat td:first-child,.erv-ac td:first-child{white-space:normal}
+.erv-reason td{font-size:11.5px;color:#596168;padding-bottom:6px}
+.erv-pay{display:flex;gap:14px;align-items:flex-start}
+.erv-pay-main{flex:1;min-width:0}
+.erv-terms{margin-top:6px;font-size:12.5px;color:#3F454B}
+.erv-qr{width:112px;flex:none;text-align:center;font-size:10px;color:#687078}
+.erv-qr svg{display:block;width:112px;height:112px}
+.erv-note{margin-bottom:6px;white-space:normal}
+.erv-note:last-child{margin-bottom:0}
+.erv-att{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-bottom:4px;font-size:12.5px}
+.erv-mono{font-family:'JetBrains Mono',Consolas,monospace;font-size:12px;white-space:nowrap}
+.erv-copy{border:1px solid #D7DCE0;background:#fff;border-radius:5px;font-size:11px;cursor:pointer;padding:1px 6px;
+  margin-left:4px;color:#596168;font-family:inherit}
+.erv-copy:hover{border-color:var(--navy,#3F454B);color:var(--navy,#3F454B)}
+.erv-foot{margin-top:14px;padding-top:9px;border-top:1px solid #E3E7EA;font-size:10.5px;color:#687078;word-break:break-word}
+@media (max-width:680px){.erv-parties,.erv-bottom{grid-template-columns:1fr}.erv-sheet{padding:16px}}`;
+// Nur im Druck-Frame – im Hauptfenster würde @page das Faktura-Layout überschreiben
+const ERV_PRINT_CSS = `
+@media print{
+  @page{size:A4;margin:14mm 14mm 16mm}
+  .erv-sheet{border:0;border-radius:0;padding:0;font-size:12px}
+  .erv-bottom{grid-template-columns:1fr 230px;gap:16px}
+  .erv-qr,.erv-qr svg{width:96px;height:auto}
+  .erv-qr svg{height:96px}
+  .erv-noprint{display:none!important}
+  .erv-table tr,.erv-box{break-inside:avoid}
+  .erv-table th,.erv-party,.erv-badge{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}`;
+(function () {
+  const st = document.createElement('style');
+  st.id = 'erv-sheet-css';
+  st.textContent = ERV_SHEET_CSS;
+  document.head.appendChild(st);
+})();
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ HELFER
 function fmtEur(v) {
